@@ -65,21 +65,21 @@ minimumReleaseAgeExclude:
   - oxfmt@0.79.0
   - oxlint@1.94.0
   - tsrs@7.1.0-beta.tsrs2
-  - "@types/node@26.6.10"
+  - "@types/node@26.6.10 || 26.6.11"
   - commit-and-tag-version@13.5.0
 peerDependencyRules:
   allowedVersions:
     # vite-plus aliases `vite` to @voidzero-dev/vite-plus-core, whose own version (1.x) is outside vitest's peer range.
     vitest>vite: "1"
     "@vitest/mocker>vite": "1"
-    vitest: '*'
+    vitest: "*"
   allowAny:
     - vitest
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vitest: 5.1.1
   vite-plus: 1.8.0
-  '@vitest/coverage-v8': 5.1.1
+  "@vitest/coverage-v8": 5.1.1
 overrides:
-  vite@*: 'catalog:'
-  vitest@*: 'catalog:'
+  vite@*: "catalog:"
+  vitest@*: "catalog:"

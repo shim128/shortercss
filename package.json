@@ -49,7 +49,7 @@
     "test:dist": "node test/compat/smoke.cjs && node test/compat/smoke.mjs"
   },
   "devDependencies": {
-    "@types/node": "^26.6.10",
+    "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "catalog:",
     "commit-and-tag-version": "^13.5.0",
     "publint": "^0.3.25",
