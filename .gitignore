@@ -4,3 +4,7 @@ dist/
 docs/
 *.tgz
 .vitest/
+
+.agents
+.claude
+skills-lock.json
