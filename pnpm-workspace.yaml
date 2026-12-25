@@ -65,7 +65,7 @@ minimumReleaseAgeExclude:
   - oxfmt@0.79.0
   - oxlint@1.94.0
   - tsrs@7.1.0-beta.tsrs2
-  - "@types/node@26.6.10 || 26.6.11"
+  - "@types/node@26.6.10 || 26.6.11 || 26.6.12"
   - commit-and-tag-version@13.5.0 || 13.6.0
 peerDependencyRules:
   allowedVersions:
