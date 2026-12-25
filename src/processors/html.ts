@@ -9,7 +9,7 @@ import {
   tagAttribute,
   templateCode,
 } from "../utils/expressions.ts";
-import { classNames, idNames, urlReferences } from "../utils/map-names.ts";
+import { classNames, idNames, likelySelector, urlReferences } from "../utils/map-names.ts";
 import { mask } from "../utils/mask.ts";
 import css from "./css.ts";
 import jsStrings from "./js-strings.ts";
@@ -36,6 +36,10 @@ const nameAttributes: readonly NameAttributes[] = [
   // The older way to mark the target of a link.
   { attributes: ["a name"], rewrite: idNames },
   { attributes: ["href", "xlink:href"], rewrite: link },
+  // Bootstrap 3 and 4, then 5. Other libraries use the same names for values of their own.
+  { attributes: ["data-target", "data-parent", "data-container"], rewrite: likelySelector },
+  { attributes: ["data-bs-target", "data-bs-parent", "data-bs-container"], rewrite: likelySelector },
+  { attributes: ["data-custom-class", "data-bs-custom-class"], rewrite: classNames },
 ];
 
 const rewriters: ReadonlyMap<string, Processor> = new Map(

@@ -1,10 +1,43 @@
 // The libraries that older projects build on: jQuery and Bootstrap.
 import { describe, expect, test } from "vite-plus/test";
-import { css, jsStrings } from "../src/index.ts";
+import { css, html, jsStrings } from "../src/index.ts";
 import { fresh } from "./helpers.ts";
 
 // `card` shortens to a, `open` to b and the id `main` to a.
 const stylesheet = ".card{x:y}.open{x:y}#main{x:y}";
+
+describe("Bootstrap", () => {
+  test.each([
+    ['<button data-toggle="modal" data-target="#main">', '<button data-toggle="modal" data-target="#a">'],
+    [
+      '<button data-bs-toggle="collapse" data-bs-target=".card">',
+      '<button data-bs-toggle="collapse" data-bs-target=".a">',
+    ],
+    [
+      '<a data-toggle="collapse" data-parent="#main" href="#main">',
+      '<a data-toggle="collapse" data-parent="#a" href="#a">',
+    ],
+    ['<div data-bs-parent="#main .card">', '<div data-bs-parent="#a .a">'],
+    ['<b data-toggle="tooltip" data-container="#main">', '<b data-toggle="tooltip" data-container="#a">'],
+    [
+      '<b data-bs-toggle="tooltip" data-bs-custom-class="card open">',
+      '<b data-bs-toggle="tooltip" data-bs-custom-class="a b">',
+    ],
+  ])("maps the selectors in %s", (input, output) => {
+    const { cl, il } = fresh();
+    css(stylesheet, cl, il);
+    expect(html(input, cl, il)).toBe(output);
+  });
+
+  test.each(['<b data-container="body">', '<b data-target="search.input">', '<b data-target="{{ open }}">'])(
+    "leaves %s alone",
+    (input) => {
+      const { cl, il } = fresh();
+      css(stylesheet, cl, il);
+      expect(html(input, cl, il)).toBe(input);
+    },
+  );
+});
 
 describe("jQuery", () => {
   test.each([
