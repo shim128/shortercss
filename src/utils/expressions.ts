@@ -27,19 +27,14 @@ function stylesheetSelector(sigil: string): RegExp {
   );
 }
 
-/**
- * A selector name that can be shortened, as a whole token of a class or id-reference list.
- *
- * Should match: `selector`, `-selector`, `_selector`, `selector0`.
- * Shouldn't match: `3selector`, `:selector`, `md:flex`, `ab-привет`.
- */
+// A name that can be shortened, as a whole token of a list of classes or ids.
+// Matches "card", "-card" and "_card2"; rejects "2card", "md:flex" and "ab-привет".
+// https://regex101.com/?flavor=javascript&regex=%5E-%3F%5B_a-zA-Z%5D%5B%5Cw-%5D%2A%24&flags=&testString=card%0A-card%0A_card2%0A2card%0Amd%3Aflex%0Aab-%D0%BF%D1%80%D0%B8%D0%B2%D0%B5%D1%82
 export const plainName: RegExp = /^-?[_a-zA-Z][\w-]*$/;
 
-/**
- * A whitespace-separated token of a class or id-reference list. Quotes around it aren't part of it, so that it also
- * works on an attribute value with its quotes, but quotes inside it are.
- */
-export const listToken: RegExp = /[^\s"'](?:\S*[^\s"'])?/g;
+// A token of a list of classes or ids. Matches "card" and "md:flex" in "card md:flex"; finds nothing in " ".
+// https://regex101.com/?flavor=javascript&regex=%5CS%2B&flags=g&testString=card%20md%3Aflex%0A%20
+export const listToken: RegExp = /\S+/g;
 
 /**
  * Class and id selectors defined in a stylesheet, minified or not, nested or not. The name is group 1.
@@ -60,17 +55,16 @@ export const styleBody: RegExp = /(?<=<style\b[^>]*>)[\s\S]*?(?=<\/style\s*>)/gi
 /** An HTML start tag with attributes. Quoted attribute values may contain `>`. */
 export const startTag: RegExp = /<[a-zA-Z][^\s/>]*\s(?:[^>"']|"[^"]*"|'[^']*')*>/g;
 
-/**
- * An attribute inside a start tag, with or without spaces around `=`: the name is group 1, ` = ` group 2,
- * and the value, quoted or not, group 3.
- *
- * Should match: `class="selector selector"`, `id='selector'`, `for=selector`.
- * Shouldn't match: `disabled`, the `id` in `data-id="selector"`.
- */
-export const tagAttribute: RegExp = /(?<=\s)([^\s"'<>/=]+)(\s*=\s*)("[^"]*"|'[^']*'|[^\s"'=<>`]+)/g;
+// An attribute in a start tag: its name, the `=` with the spaces around it, and either the quote and the value between
+// the quotes, or the value without quotes.
+// Matches "class='card open'" → ("class", "=", "'", "card open") and "for=main" → ("for", "=", , , "main"); rejects
+// "disabled" and the "id" of "data-id='7'".
+// https://regex101.com/?flavor=javascript&regex=%28%3F%3C%3D%5Cs%29%28%5B%5E%5Cs%22%27%3C%3E%2F%3D%5D%2B%29%28%5Cs%2A%3D%5Cs%2A%29%28%3F%3A%28%5B%22%27%5D%29%28%28%3F%3A%28%3F%21%5C3%29%5B%5Cs%5CS%5D%29%2A%29%5C3%7C%28%5B%5E%5Cs%22%27%3D%3C%3E%60%5D%2B%29%29&flags=g&testString=%3Cinput%20class%3D%27card%20open%27%20for%3Dmain%20disabled%20data-id%3D%277%27%3E
+export const tagAttribute: RegExp = /(?<=\s)([^\s"'<>/=]+)(\s*=\s*)(?:(["'])((?:(?!\3)[\s\S])*)\3|([^\s"'=<>`]+))/g;
 
-/** A same-document link, `#id` with or without quotes: `"#` is group 1, the id group 2. */
-export const fragmentLink: RegExp = /^(["']?#)(-?[_a-zA-Z][\w-]*)(?=["']?$)/;
+// A link to an element of the same document. The id is group 1. Matches "#main"; rejects "#" and "page.html#main".
+// https://regex101.com/?flavor=javascript&regex=%5E%23%28-%3F%5B_a-zA-Z%5D%5B%5Cw-%5D%2A%29%24&flags=&testString=%23main%0A%23%0Apage.html%23main
+export const fragmentLink: RegExp = /^#(-?[_a-zA-Z][\w-]*)$/;
 
 // A string, or a template literal in which nothing is computed. The first and the last character are its quotes.
 // Matches "'card'" and "`card active`"; rejects "`card ${size}`".
