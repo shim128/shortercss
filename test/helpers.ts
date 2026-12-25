@@ -26,11 +26,12 @@ export function mapping(library: LibraryInstance): Record<string, string> {
 
 /** The text with every whole word that has a new name replaced, e.g. "nav" in ".nav > .item" but not in "navigate". */
 export function renameWords(text: string, names: Record<string, string>): string {
-  return Object.entries(names).reduce(
-    (renamed, [name, shortname]) =>
-      renamed.replaceAll(new RegExp(String.raw`(?<![\w-])${name}(?![\w-])`, "g"), shortname),
-    text,
-  );
+  return Object.entries(names).reduce((renamed, [name, shortname]) => {
+    // The name as a word of its own. For "nav", matches "nav" in ".nav > .item"; finds nothing in "navigate" and "main-nav".
+    // https://regex101.com/?flavor=javascript&regex=%28%3F%3C%21%5B%5Cw-%5D%29nav%28%3F%21%5B%5Cw-%5D%29&flags=g&testString=.nav%20%3E%20.item%0Anavigate%0Amain-nav
+    const word = new RegExp(String.raw`(?<![\w-])${name}(?![\w-])`, "g");
+    return renamed.replaceAll(word, shortname);
+  }, text);
 }
 
 interface Site {

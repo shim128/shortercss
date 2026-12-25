@@ -85,7 +85,7 @@ const inCode: PickProcessor = (name, quote) => (quote && name === "class" ? clas
  */
 const html: Processor = (file, classLibrary, idLibrary) => {
   // Masked so that the expressions for tags can't match inside them, e.g. `el.id = "foo"` in a script.
-  const hidden = mask(file, hiddenMarkup, ([body, tag, element, comment]) =>
+  const hidden = mask(file, hiddenMarkup, (body, tag, element, comment) =>
     tag !== undefined && element !== undefined
       ? bodyProcessor(tag, element)(body, classLibrary, idLibrary)
       : // A conditional comment holds markup for old browsers.
