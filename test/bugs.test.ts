@@ -121,12 +121,13 @@ describe("library", () => {
   test("#8 never generates a shortname that an ignore pattern keeps", () => {
     const { cl, il } = fresh({ classes: ["a*"] });
     expect(css(".foo{x:y}\n.ab{x:y}\n.bar{x:y}", cl, il)).toBe(".b{x:y}\n.ab{x:y}\n.c{x:y}");
-    expect(cl.getSize()).toBe(2);
+    expect(cl.getFullNames()).toEqual(["foo", "bar"]);
   });
 
   test("#12 never emits ad-blocker-prone shortnames", () => {
     const { cl } = fresh();
-    const names = Array.from({ length: 1000 }, (_, i) => cl.declare(`c${i}`));
+    const enoughToReachThem = 1000;
+    const names = Array.from({ length: enoughToReachThem }, (_, i) => cl.declare(`c${i}`));
     expect(names.filter((name) => ["ad", "ads", "adv"].includes(name))).toEqual([]);
   });
 });
@@ -136,7 +137,7 @@ describe("remove-unused", () => {
     const { cl, il } = fresh();
     const out = css(".keep, .drop {margin:0}\n.drop2 {x:y}", cl, il);
     html('<div class="keep"></div>', cl, il);
-    expect(removeUnused(out, cl, il).replace(/\s+/g, " ").trim()).toBe(".a {margin:0}");
+    expect(removeUnused(out, cl, il)).toBe(".a {margin:0}");
   });
 
   test("#9 returns the file unchanged when every class is used", () => {
@@ -175,8 +176,11 @@ describe("remove-unused", () => {
     html('<div class="keep keep2 used"></div>', cl, il);
     // compare in full names, so the expectations stay readable
     const names = new Map(cl.getFullNames().map((name) => [cl.declare(name), name]));
+    // A shortname in a selector. Matches ".a" and ".b" in ".a:hover, .b {}"; rejects "#a" and ".5em".
+    // https://regex101.com/?flavor=javascript&regex=%5C.%28%5Ba-z%5D%2B%29%5Cb&flags=g&testString=.a%3Ahover%2C%20.b%20%7B%7D%0A%23a%2C%20.5em
+    const shortname = /\.([a-z]+)\b/g;
     expect(
-      removeUnused(reduced, cl, il).replace(/\.([a-z]+)\b/g, (_, short: string) => "." + (names.get(short) ?? short)),
+      removeUnused(reduced, cl, il).replace(shortname, (_, short: string) => "." + (names.get(short) ?? short)),
     ).toBe(output);
   });
 });
@@ -285,5 +289,31 @@ describe("line endings", () => {
       '.a::before{content:"x\\\r\n.fake{y"}.b{x:y}',
     );
     expect(css(".gamma::before{content:'x\\\r\n#fake{y'}", cl, il)).toBe(".c::before{content:'x\\\r\n#fake{y'}");
+  });
+});
+
+// The character after a backslash is part of a name. Read as CSS, an escaped quote opens a string that hides the rules
+// after it, and an escaped dot, hash, semicolon or at-sign starts or ends a selector.
+describe("escaped characters", () => {
+  test.each([
+    [
+      String.raw`.before\:content-\[\'\'\]:before{content:''}.card{x:y}.open{content:'x'}`,
+      String.raw`.before\:content-\[\'\'\]:before{content:''}.a{x:y}.b{content:'x'}`,
+    ],
+    [String.raw`.content-\[\"\"\]{content:""}.card{x:y}`, String.raw`.content-\[\"\"\]{content:""}.a{x:y}`],
+    [String.raw`.card .content-\[\'\;\'\]{x:y}`, String.raw`.a .content-\[\'\;\'\]{x:y}`],
+    [String.raw`.foo\.bar{x:y}.card{x:y}`, String.raw`.foo\.bar{x:y}.a{x:y}`],
+    [String.raw`.foo\#bar{x:y}#main{x:y}`, String.raw`.foo\#bar{x:y}#a{x:y}`],
+    [String.raw`.\@container .card{x:y}`, String.raw`.\@container .a{x:y}`],
+  ])("#17 css reads them as part of a name: %s", (input, output) => {
+    const { cl, il } = fresh();
+    expect(css(input, cl, il)).toBe(output);
+  });
+
+  test("#17 jsStrings leaves a name with an escaped dot alone", () => {
+    const { cl, il } = fresh();
+    expect(jsStrings(String.raw`document.querySelector(".foo\\.bar .card")`, cl, il)).toBe(
+      String.raw`document.querySelector(".foo\\.bar .a")`,
+    );
   });
 });

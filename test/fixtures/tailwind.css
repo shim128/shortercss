@@ -1,0 +1,142 @@
+/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
+@layer properties;
+@layer theme, base, components, utilities;
+@layer utilities {
+  .\@container {
+    container-type: inline-size;
+  }
+  .\!mt-0 {
+    margin-top: 0px !important;
+  }
+  .-mt-1 {
+    margin-top: calc(0.25rem * -1);
+  }
+  .flex {
+    display: flex;
+  }
+  .w-0\.5 {
+    width: calc(0.25rem * 0.5);
+  }
+  .w-1\/2 {
+    width: calc(1 / 2 * 100%);
+  }
+  .w-\[calc\(100\%-1rem\)\] {
+    width: calc(100% - 1rem);
+  }
+  .grid-cols-\[1fr\,2fr\] {
+    grid-template-columns: 1fr,2fr;
+  }
+  .bg-\[\#ffffff\] {
+    background-color: #ffffff;
+  }
+  .bg-\[url\(\'a\.png\'\)\] {
+    background-image: url('a.png');
+  }
+  .\[mask-type\:luminance\] {
+    mask-type: luminance;
+  }
+  .content-\[\'\;\'\] {
+    --tw-content: ';';
+    content: var(--tw-content);
+  }
+  :is(.\*\:p-4 > *) {
+    padding: calc(0.25rem * 4);
+  }
+  .not-hover\:opacity-75:not(:hover) {
+    opacity: 75%;
+  }
+  @media not (hover: hover) {
+    .not-hover\:opacity-75 {
+      opacity: 75%;
+    }
+  }
+  @media (hover: hover) {
+    :is(:where(.group):hover .group-hover\:block) {
+      display: block;
+    }
+  }
+  :is(:where(.peer):checked ~ .peer-checked\:block) {
+    display: block;
+  }
+  .before\:content-\[\'\'\]::before {
+    --tw-content: '';
+    content: var(--tw-content);
+  }
+  .before\:content-\[\'x\,\.y\'\]::before {
+    --tw-content: 'x,.y';
+    content: var(--tw-content);
+  }
+  @media (hover: hover) {
+    .hover\:underline:hover {
+      text-decoration-line: underline;
+    }
+  }
+  .has-\[\.item\]\:underline:has(:is(.item)) {
+    text-decoration-line: underline;
+  }
+  .data-\[state\=open\]\:block[data-state="open"] {
+    display: block;
+  }
+  @supports (display:grid) {
+    .supports-\[display\:grid\]\:grid {
+      display: grid;
+    }
+  }
+  @media (width >= 40rem) {
+    .sm\:w-1\/2 {
+      width: calc(1 / 2 * 100%);
+    }
+  }
+  @media (width >= 48rem) {
+    .md\:flex {
+      display: flex;
+    }
+    @media (hover: hover) {
+      .md\:hover\:underline:hover {
+        text-decoration-line: underline;
+      }
+    }
+  }
+  @media (width >= 64rem) {
+    .lg\:hidden {
+      display: none;
+    }
+  }
+  @container (width >= 32rem) {
+    .\@lg\:flex {
+      display: flex;
+    }
+  }
+  .\[\&_\.item\]\:p-2 .item {
+    padding: calc(0.25rem * 2);
+  }
+  @media (width >= 48rem) {
+    .md\:\[\&\:nth-child\(3\)\]\:underline:nth-child(3) {
+      text-decoration-line: underline;
+    }
+  }
+  .\[\&\>p\]\:mt-4 > p {
+    margin-top: calc(0.25rem * 4);
+  }
+}
+.card {
+  color: red;
+}
+.card .open:not(.closed) {
+  color: blue;
+}
+#main .card, .unused {
+  color: green;
+}
+@property --tw-content {
+  syntax: "*";
+  inherits: false;
+  initial-value: "";
+}
+@layer properties {
+  @supports ((-webkit-hyphens: none) and (not (margin-trim: block))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
+    *, ::before, ::after, ::backdrop {
+      --tw-content: "";
+    }
+  }
+}

@@ -49,9 +49,12 @@
     "test:dist": "node test/compat/smoke.cjs && node test/compat/smoke.mjs"
   },
   "devDependencies": {
+    "@types/css-tree": "^3.2.0",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "catalog:",
     "commit-and-tag-version": "^13.6.2",
+    "css-tree": "^3.2.1",
+    "parse5": "^8.1.1",
     "publint": "^0.3.25",
     "typescript": "^7.1.2",
     "vite-plus": "catalog:",

@@ -1,11 +1,12 @@
-// Test these live on https://regex101.com/ to make your life easier.
+// Each expression links to regex101, pre-filled with the pattern and the examples from its comment.
 
-/**
- * CSS comments and quoted strings, which {@link mask} hides before selectors are replaced. A backslash in a string
- * can escape a line break, and a CRLF is one line break.
- */
-export const cssCommentsAndStrings: RegExp =
-  /\/\*[\s\S]*?\*\/|"(?:\\(?:\r\n|[\s\S])|[^"\\\n])*"|'(?:\\(?:\r\n|[\s\S])|[^'\\\n])*'/g;
+// The parts of a stylesheet that {@link mask} hides before selectors are replaced, because they can hold anything:
+// comments, strings, and the character after a backslash in a name. The backslash itself stays visible, so that a name
+// with an escape doesn't look whole. In a string, a backslash can escape a line break, and a CRLF is one line break.
+// Matches ":", "\".a{\"" and "/* .b{ */" in ".md\:flex{content:\".a{\"} /* .b{ */"; finds nothing in ".card > .item{x:y}".
+// https://regex101.com/?flavor=javascript&regex=%28%3F%3C%3D%5C%5C%29%5B%5E%5Cw%5Cs%5D%7C%5C%2F%5C%2A%5B%5Cs%5CS%5D%2A%3F%5C%2A%5C%2F%7C%22%28%3F%3A%5C%5C%28%3F%3A%5Cr%5Cn%7C%5B%5Cs%5CS%5D%29%7C%5B%5E%22%5C%5C%5Cn%5D%29%2A%22%7C%27%28%3F%3A%5C%5C%28%3F%3A%5Cr%5Cn%7C%5B%5Cs%5CS%5D%29%7C%5B%5E%27%5C%5C%5Cn%5D%29%2A%27&flags=g&testString=.md%5C%3Aflex%7Bcontent%3A%22.a%7B%22%7D%20%2F%2A%20.b%7B%20%2A%2F%0A.card%20%3E%20.item%7Bx%3Ay%7D
+export const cssHiddenParts: RegExp =
+  /(?<=\\)[^\w\s]|\/\*[\s\S]*?\*\/|"(?:\\(?:\r\n|[\s\S])|[^"\\\n])*"|'(?:\\(?:\r\n|[\s\S])|[^'\\\n])*'/g;
 
 // A name ends where nothing can continue it. An escape (`.md\:flex`) or a non-ASCII character makes it part of a
 // longer name that these expressions can't match whole, so such names are left alone rather than renamed in part.
@@ -87,8 +88,11 @@ export const stringLiteral: RegExp = /(["'])((?:\\.|(?!\1)[^\\\n])*)\1/g;
 export const selectorString: RegExp =
   /(?<head>\.(?:querySelector(?:All)?|closest|matches)\s*\(\s*(?<quote>["']))(?<value>(?:\\.|(?!\k<quote>)[^\\\n])*)(?=\k<quote>)/g;
 
-/**
- * A class or id in a selector string: the sigil is group 1, the name group 2. Attribute selectors such
- * as `[href$=".pdf"]` match as a whole, without groups, so that they can be skipped.
- */
-export const prefixedSelector: RegExp = new RegExp(String.raw`\[[^\]]*\]|([.#])(-?[_a-zA-Z][\w-]*)` + nameEnd, "g");
+// A class or id in a selector string: the sigil is group 1, the name group 2. An attribute selector matches as a whole,
+// without groups, so that it can be skipped.
+// Matches "#main", ".card" and "[href$=\".pdf\"]"; rejects the escaped names ".md\\:flex" and ".foo\\.bar".
+// https://regex101.com/?flavor=javascript&regex=%5C%5B%5B%5E%5C%5D%5D%2A%5C%5D%7C%28%3F%3C%21%5C%5C%29%28%5B.%23%5D%29%28-%3F%5B_a-zA-Z%5D%5B%5Cw-%5D%2A%29%28%3F%21%5B%5Cw%5C%5C-%5D%7C%5B%5E%5Cx00-%5Cx7F%5D%29&flags=g&testString=%23main%20%3E%20.card%5Bhref%24%3D%22.pdf%22%5D%0A.md%5C%5C%3Aflex%20.foo%5C%5C.bar
+export const prefixedSelector: RegExp = new RegExp(
+  String.raw`\[[^\]]*\]|(?<!\\)([.#])(-?[_a-zA-Z][\w-]*)` + nameEnd,
+  "g",
+);

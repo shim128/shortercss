@@ -1,5 +1,5 @@
 import type { Processor } from "../config.ts";
-import { cssCommentsAndStrings } from "../utils/expressions.ts";
+import { cssHiddenParts } from "../utils/expressions.ts";
 import { mask, placeholder } from "../utils/mask.ts";
 
 /** A rule without nested rules: the prelude is group 1, the declarations group 2. */
@@ -38,7 +38,7 @@ const removeUnused: Processor = (file, classLibrary) => {
     !selector.includes("(") &&
     Array.from(selector.matchAll(classToken), ([, name]) => name ?? "").some((name) => unused.has(name));
 
-  const { text, unmask } = mask(file, cssCommentsAndStrings);
+  const { text, unmask } = mask(file, cssHiddenParts);
   const pruned = text.replace(leafRule, (rule, prelude: string, declarations: string) => {
     const leading = leadingTrivia.exec(prelude)?.[0] ?? "";
     const selectorList = prelude.slice(leading.length);

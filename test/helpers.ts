@@ -9,7 +9,7 @@ import ShorterCSS, {
   type LibraryInstance,
 } from "../src/index.ts";
 
-function fixture(name: string): string {
+export function fixture(name: string): string {
   return readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 }
 
