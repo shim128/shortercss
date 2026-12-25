@@ -46,7 +46,7 @@ jobs:
       fail-fast: false
       matrix:
         # The oldest supported version and the newest Node 26.
-        node: ["26.13.0", 26]
+        node: ["26.15.0", 26]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

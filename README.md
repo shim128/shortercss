@@ -19,7 +19,7 @@ _You're like: `.some-super-descriptive-selector-name {...}`, and it's like: `.a 
 
 ## Install
 
-Requires Node.js 26.13, the first Node 26 LTS, or later. The package isn't published to npm (the `shortercss`
+Requires Node.js 26.15 or later. The package isn't published to npm (the `shortercss`
 name belongs to the original author); install a release tarball instead:
 
 ```sh
@@ -126,7 +126,7 @@ scripts alike, so they keep working but aren't shortened.
 
 ## Migrating from 2.x
 
-- Node.js 26.13 or later, and the package is an ES module. `require("shortercss")` still returns the class.
+- Node.js 26.15 or later, and the package is an ES module. `require("shortercss")` still returns the class.
 - Only `shortercss`, `shortercss/processors/*` and the 2.x `shortercss/dist/processors/*.js` paths can be
   imported. Import `Library` and the processors from the package root.
 - Config paths resolve from the current working directory instead of the project root found by
