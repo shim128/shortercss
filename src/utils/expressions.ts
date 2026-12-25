@@ -77,18 +77,35 @@ export const fragmentLink: RegExp = /^(["']?#)(-?[_a-zA-Z][\w-]*)(?=["']?$)/;
 // https://regex101.com/?flavor=javascript&regex=%22%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%22%5C%5C%5Cn%5D%29%2A%22%7C%27%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%27%5C%5C%5Cn%5D%29%2A%27%7C%60%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%28%3F%21%5C%24%5C%7B%29%5B%5E%5C%5C%60%5D%29%2A%60&flags=&testString=%27card%27%0A%60card%20active%60%0A%60card%20%24%7Bsize%7D%60
 export const stringLiteral: RegExp = /"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|`(?:\\[\s\S]|(?!\$\{)[^\\`])*`/;
 
-// A string assigned to `.id` or `.htmlFor`, as group 2; group 1 is what comes before it.
+// The start of a string that something computed is added before: a name there isn't whole until the next one starts.
+// Matches "-title" of "-title .card"; matches nothing of " .card".
+// https://regex101.com/?flavor=javascript&regex=%5E%5B%5E%5Cs.%23%5D%2A&flags=&testString=-title%20.card%0A%20.card
+export const joinedStart: RegExp = /^[^\s.#]*/;
+
+// The end of a string that something computed is added after, if the name there is clearly a prefix.
+// Matches "#item-" of ".card #item-"; finds nothing in ".card" and ".card ".
+// https://regex101.com/?flavor=javascript&regex=%5B.%23%5D%3F%5B%5Cw-%5D%2A%5B-_%5D%24&flags=&testString=.card%20%23item-%0A.card%0A.card%20
+export const joinedEnd: RegExp = /[.#]?[\w-]*[-_]$/;
+
+// Whether something is added after a string, as the group "after".
+const after = String.raw`(?=(?<after>\s*\+)?)`;
+
+// A string assigned to `.id` or `.htmlFor`, as group 2; group 1 is what comes before it, and group 3 a `+` after it.
 // Matches "el.id = 'main'"; rejects "el.dataset.id = 'main'" and "el.id === 'main'".
-// https://regex101.com/?flavor=javascript&regex=%28%28%3F%3C%21dataset%29%5C.%28%3F%3Aid%7ChtmlFor%29%5Cs%2A%3D%5Cs%2A%29%28%22%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%22%5C%5C%5Cn%5D%29%2A%22%7C%27%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%27%5C%5C%5Cn%5D%29%2A%27%7C%60%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%28%3F%21%5C%24%5C%7B%29%5B%5E%5C%5C%60%5D%29%2A%60%29&flags=g&testString=el.id%20%3D%20%27main%27%0Ael.dataset.id%20%3D%20%27main%27%0Ael.id%20%3D%3D%3D%20%27main%27
+// https://regex101.com/?flavor=javascript&regex=%28%28%3F%3C%21dataset%29%5C.%28%3F%3Aid%7ChtmlFor%29%5Cs%2A%3D%5Cs%2A%29%28%22%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%22%5C%5C%5Cn%5D%29%2A%22%7C%27%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%27%5C%5C%5Cn%5D%29%2A%27%7C%60%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%28%3F%21%5C%24%5C%7B%29%5B%5E%5C%5C%60%5D%29%2A%60%29%28%3F%3D%28%3F%3Cafter%3E%5Cs%2A%5C%2B%29%3F%29&flags=g&testString=el.id%20%3D%20%27main%27%0Ael.dataset.id%20%3D%20%27main%27%0Ael.id%20%3D%3D%3D%20%27main%27
 export const idAssignment: RegExp = new RegExp(
-  String.raw`((?<!dataset)\.(?:id|htmlFor)\s*=\s*)(${stringLiteral.source})`,
+  String.raw`((?<!dataset)\.(?:id|htmlFor)\s*=\s*)(${stringLiteral.source})` + after,
   "g",
 );
 
-// A string assigned to `.className`, or added to it, as group 2; group 1 is what comes before it.
+// A string assigned to `.className`, or added to it, as group 2; group 1 is what comes before it, and group 3 a `+`
+// after it.
 // Matches "el.className += ' card'"; rejects "el.className === 'card'".
-// https://regex101.com/?flavor=javascript&regex=%28%5C.className%5Cs%2A%5C%2B%3F%3D%5Cs%2A%29%28%22%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%22%5C%5C%5Cn%5D%29%2A%22%7C%27%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%27%5C%5C%5Cn%5D%29%2A%27%7C%60%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%28%3F%21%5C%24%5C%7B%29%5B%5E%5C%5C%60%5D%29%2A%60%29&flags=g&testString=el.className%20%2B%3D%20%27%20card%27%0Ael.className%20%3D%3D%3D%20%27card%27
-export const classAssignment: RegExp = new RegExp(String.raw`(\.className\s*\+?=\s*)(${stringLiteral.source})`, "g");
+// https://regex101.com/?flavor=javascript&regex=%28%5C.className%5Cs%2A%5C%2B%3F%3D%5Cs%2A%29%28%22%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%22%5C%5C%5Cn%5D%29%2A%22%7C%27%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%27%5C%5C%5Cn%5D%29%2A%27%7C%60%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%28%3F%21%5C%24%5C%7B%29%5B%5E%5C%5C%60%5D%29%2A%60%29%28%3F%3D%28%3F%3Cafter%3E%5Cs%2A%5C%2B%29%3F%29&flags=g&testString=el.className%20%2B%3D%20%27%20card%27%0Ael.className%20%3D%3D%3D%20%27card%27
+export const classAssignment: RegExp = new RegExp(
+  String.raw`(\.className\s*\+?=\s*)(${stringLiteral.source})` + after,
+  "g",
+);
 
 // The start of a call, up to its opening parenthesis: a method with what it is called on, or a function.
 // Matches ".classList?.add(" → (".classList?.", "add") and "$(" → ("", "$"); rejects "el.className = 'card'".
@@ -109,17 +126,18 @@ export const regexLiteral: RegExp = /(?<=[(,=:[!&|?+>]\s*)\/(?![*/])(?:\\.|\[(?:
 // https://regex101.com/?flavor=javascript&regex=%60%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5C%24%5C%7B%28%3F%3A%5B%5E%7B%7D%60%5D%7C%5C%7B%5B%5E%7B%7D%5D%2A%5C%7D%7C%60%5B%5E%60%5D%2A%60%29%2A%5C%7D%7C%28%3F%21%5C%24%5C%7B%29%5B%5E%5C%5C%60%5D%29%2A%60&flags=&testString=%60card%20%24%7Bon%20%3F%20%60open%60%20%3A%20%27%27%7D%60%0A%27card%27
 export const templateLiteral: RegExp = /`(?:\\[\s\S]|\$\{(?:[^{}`]|\{[^{}]*\}|`[^`]*`)*\}|(?!\$\{)[^\\`])*`/;
 
-// What matters among the arguments of a call. A string that can hold names is "name"; one that is compared, assigned or
-// appended to something can't, and matches without a group, like comments, so that it is stepped over as a whole.
-// "lookup" opens an index or another call, and "mark" is any other bracket or separator.
+// What matters among the arguments of a call. A string that can hold names is "name", with "before" and "after" if
+// something is added to it there. One that is compared or assigned can't hold names, and matches without a group, like
+// comments, so that it is stepped over as a whole. "lookup" opens an index or another call, and "mark" is any other
+// bracket or separator.
 // Matches "'card'" as "name" and "[" as "lookup" in ".add('card', mode === 'dark' ? styles['day'] : '')", but "'dark'"
 // without a group; finds nothing in "a + b".
-// https://regex101.com/?flavor=javascript&regex=%5C%2F%5C%2A%5B%5Cs%5CS%5D%2A%3F%5C%2A%5C%2F%7C%5C%2F%5C%2F%5B%5E%5Cn%5D%2A%7C%28%3F%3C%3D%5B%28%2C%3D%3A%5B%21%26%7C%3F%2B%3E%5D%5Cs%2A%29%5C%2F%28%3F%21%5B%2A%2F%5D%29%28%3F%3A%5C%5C.%7C%5C%5B%28%3F%3A%5C%5C.%7C%5B%5E%5C%5D%5C%5C%5Cn%5D%29%2A%5C%5D%7C%5B%5E%2F%5C%5C%5B%5Cn%5D%29%2B%5C%2F%7C%28%3F%3C%21%5B%3D%2B%5D%5Cs%2A%29%28%3F%3Cname%3E%22%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%22%5C%5C%5Cn%5D%29%2A%22%7C%27%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%27%5C%5C%5Cn%5D%29%2A%27%7C%60%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%28%3F%21%5C%24%5C%7B%29%5B%5E%5C%5C%60%5D%29%2A%60%29%28%3F%21%5Cs%2A%5B%3D%21%5D%3D%29%7C%22%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%22%5C%5C%5Cn%5D%29%2A%22%7C%27%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%27%5C%5C%5Cn%5D%29%2A%27%7C%60%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%28%3F%21%5C%24%5C%7B%29%5B%5E%5C%5C%60%5D%29%2A%60%7C%60%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5C%24%5C%7B%28%3F%3A%5B%5E%7B%7D%60%5D%7C%5C%7B%5B%5E%7B%7D%5D%2A%5C%7D%7C%60%5B%5E%60%5D%2A%60%29%2A%5C%7D%7C%28%3F%21%5C%24%5C%7B%29%5B%5E%5C%5C%60%5D%29%2A%60%7C%28%3F%3Cowner%3E%5C.%5Cs%2A%28%3F%3AclassList%5Cs%2A%5C%3F%3F%5C.%5Cs%2A%29%3F%7C%28%3F%3C%21%5B%5Cw%24.%5D%29%29%28%3F%3Cmethod%3E%5B%5Cw%24%5D%2B%29%5Cs%2A%28%3F%3A%5C%3F%5C.%5Cs%2A%29%3F%5C%28%7C%28%3F%3Clookup%3E%28%3F%3C%3D%5B%5Cw%24%29%5C%5D%5D%29%5B%28%5B%5D%29%7C%28%3F%3Cmark%3E%5B%28%29%5B%5C%5D%7B%7D%2C%3B%5D%29&flags=g&testString=.add%28%27card%27%2C%20mode%20%3D%3D%3D%20%27dark%27%20%3F%20styles%5B%27day%27%5D%20%3A%20%27%27%29%0Aa%20%2B%20b
+// https://regex101.com/?flavor=javascript&regex=%5C%2F%5C%2A%5B%5Cs%5CS%5D%2A%3F%5C%2A%5C%2F%7C%5C%2F%5C%2F%5B%5E%5Cn%5D%2A%7C%28%3F%3C%3D%5B%28%2C%3D%3A%5B%21%26%7C%3F%2B%3E%5D%5Cs%2A%29%5C%2F%28%3F%21%5B%2A%2F%5D%29%28%3F%3A%5C%5C.%7C%5C%5B%28%3F%3A%5C%5C.%7C%5B%5E%5C%5D%5C%5C%5Cn%5D%29%2A%5C%5D%7C%5B%5E%2F%5C%5C%5B%5Cn%5D%29%2B%5C%2F%7C%28%3F%3Cbefore%3E%5C%2B%5Cs%2A%29%3F%28%3F%3C%21%3D%5Cs%2A%29%28%3F%3Cname%3E%22%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%22%5C%5C%5Cn%5D%29%2A%22%7C%27%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%27%5C%5C%5Cn%5D%29%2A%27%7C%60%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%28%3F%21%5C%24%5C%7B%29%5B%5E%5C%5C%60%5D%29%2A%60%29%28%3F%21%5Cs%2A%5B%3D%21%5D%3D%29%28%3F%3D%28%3F%3Cafter%3E%5Cs%2A%5C%2B%29%3F%29%7C%22%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%22%5C%5C%5Cn%5D%29%2A%22%7C%27%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5B%5E%27%5C%5C%5Cn%5D%29%2A%27%7C%60%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%28%3F%21%5C%24%5C%7B%29%5B%5E%5C%5C%60%5D%29%2A%60%7C%60%28%3F%3A%5C%5C%5B%5Cs%5CS%5D%7C%5C%24%5C%7B%28%3F%3A%5B%5E%7B%7D%60%5D%7C%5C%7B%5B%5E%7B%7D%5D%2A%5C%7D%7C%60%5B%5E%60%5D%2A%60%29%2A%5C%7D%7C%28%3F%21%5C%24%5C%7B%29%5B%5E%5C%5C%60%5D%29%2A%60%7C%28%3F%3Cowner%3E%5C.%5Cs%2A%28%3F%3AclassList%5Cs%2A%5C%3F%3F%5C.%5Cs%2A%29%3F%7C%28%3F%3C%21%5B%5Cw%24.%5D%29%29%28%3F%3Cmethod%3E%5B%5Cw%24%5D%2B%29%5Cs%2A%28%3F%3A%5C%3F%5C.%5Cs%2A%29%3F%5C%28%7C%28%3F%3Clookup%3E%28%3F%3C%3D%5B%5Cw%24%29%5C%5D%5D%29%5B%28%5B%5D%29%7C%28%3F%3Cmark%3E%5B%28%29%5B%5C%5D%7B%7D%2C%3B%5D%29&flags=g&testString=.add%28%27card%27%2C%20mode%20%3D%3D%3D%20%27dark%27%20%3F%20styles%5B%27day%27%5D%20%3A%20%27%27%29%0Aa%20%2B%20b
 export const argumentToken: RegExp = new RegExp(
   [
     comment.source,
     regexLiteral.source,
-    String.raw`(?<![=+]\s*)(?<name>${stringLiteral.source})(?!\s*[=!]=)`,
+    String.raw`(?<before>\+\s*)?(?<!=\s*)(?<name>${stringLiteral.source})(?!\s*[=!]=)` + after,
     stringLiteral.source,
     templateLiteral.source,
     call.source,

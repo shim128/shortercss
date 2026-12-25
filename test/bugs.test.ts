@@ -294,6 +294,26 @@ describe("js-strings in real code", () => {
   });
 });
 
+// Server templates write ids such as id="one-<?= $n ?>", which html leaves alone, so jsStrings must leave "one-" + n alone.
+describe("js-strings joined to something computed", () => {
+  test.each([
+    ['document.getElementById("one-" + n)', 'document.getElementById("one-" + n)'],
+    ['document.querySelector("#one-" + n)', 'document.querySelector("#one-" + n)'],
+    ['document.querySelector(".one-" + n + ".two")', 'document.querySelector(".one-" + n + ".b")'],
+    ['document.querySelector("#" + id + " .one")', 'document.querySelector("#" + id + " .a")'],
+    ['document.querySelector("#" + id + "-two .one")', 'document.querySelector("#" + id + "-two .a")'],
+    ['el.classList.add("one-" + size, "two")', 'el.classList.add("one-" + size, "b")'],
+    ['el.classList.add(base + " one")', 'el.classList.add(base + " a")'],
+    ['el.id = "one-" + n', 'el.id = "one-" + n'],
+    ['el.className = "one two_" + size', 'el.className = "a two_" + size'],
+    ['el.className = "one" + (open ? " two" : "")', 'el.className = "a" + (open ? " two" : "")'],
+  ])("#22 only maps whole names: %s", (input, output) => {
+    const { cl, il } = fresh();
+    css(".one{x:y}.two{x:y}#one{x:y}#two{x:y}", cl, il);
+    expect(jsStrings(input, cl, il)).toBe(output);
+  });
+});
+
 describe("config", () => {
   test("#11 resolves a config path relative to the project root", () => {
     const instance = new ShorterCSS("test/fixtures/shortercss.config.cjs");
