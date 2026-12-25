@@ -8,14 +8,34 @@
 export const cssHiddenParts: RegExp =
   /(?<=\\)[^\w\s]|\/\*[\s\S]*?\*\/|"(?:\\(?:\r\n|[\s\S])|[^"\\\n])*"|'(?:\\(?:\r\n|[\s\S])|[^'\\\n])*'/g;
 
-// A name ends where nothing can continue it. An escape (`.md\:flex`) or a non-ASCII character makes it part of a
-// longer name that these expressions can't match whole, so such names are left alone rather than renamed in part.
-// Forbidding `[\w-]` too keeps backtracking from matching a shorter name.
-const nameEnd = String.raw`(?![\w\\-]|[^\x00-\x7F])`;
+// Code of the common template languages: Jinja, Twig and Liquid, Handlebars, Mustache and Go, Smarty, EJS, ERB and JSP,
+// and PHP. Matches "{% if x %}", "{{ x }}", "{$x}", "<%= x %>" and "<?php x ?>"; rejects "{ x: 1 }" and "<p>".
+// https://regex101.com/?flavor=javascript&regex=%5C%7B%25%5B%5Cs%5CS%5D%2A%3F%25%5C%7D%7C%5C%7B%5C%7B%5B%5Cs%5CS%5D%2A%3F%5C%7D%7B2%2C%7D%7C%5C%7B%5C%2F%3F%5Ba-z%24%5D%5B%5E%7B%7D%5D%2A%5C%7D%7C%3C%25%5B%5Cs%5CS%5D%2A%3F%25%3E%7C%3C%5C%3F%5B%5Cs%5CS%5D%2A%3F%5C%3F%3E&flags=g&testString=%7B%25%20if%20x%20%25%7D%0A%7B%7B%20x%20%7D%7D%0A%7B%24x%7D%0A%3C%25%3D%20x%20%25%3E%0A%3C%3Fphp%20x%20%3F%3E%0A%7B%20x%3A%201%20%7D%0A%3Cp%3E
+export const templateCode: RegExp =
+  /\{%[\s\S]*?%\}|\{\{[\s\S]*?\}{2,}|\{\/?[a-z$][^{}]*\}|<%[\s\S]*?%>|<\?[\s\S]*?\?>/g;
+
+// Template code that prints nothing itself, so that a name next to it is whole: `{% if x %}open{% endif %}`. Other code
+// continues a name: `item-{{ n }}`. Matches "{% if x %}", "{{#if x}}", "{/if}", "<% } %>" and "<?php endif ?>"; rejects
+// "{{ x }}", "{$x}", "<%= x %>" and "<?php echo x ?>".
+// https://regex101.com/?flavor=javascript&regex=%5C%7B%25%5B%5Cs%5CS%5D%2A%3F%25%5C%7D%7C%5C%7B%5C%7B%5B-~%5Cs%5D%2A%28%3F%3A%5B%23%2F%5E%21%5D%7C%28%3F%3Aelse%7Cend%7Cif%7Crange%7Cwith%29%5Cb%29%5B%5Cs%5CS%5D%2A%3F%5C%7D%7B2%2C%7D%7C%5C%7B%5C%2F%3F%28%3F%3Aif%7Celseif%7Celse%7Cforeach%7Cfor%7Csection%7Cwhile%29%5Cb%5B%5E%7B%7D%5D%2A%5C%7D%7C%3C%25%28%3F%21%5B%3D-%5D%29%5B%5Cs%5CS%5D%2A%3F%25%3E%7C%3C%5C%3F%28%3F%21%3D%7Cphp%5Cs%2B%28%3F%3Aecho%7Cprint%29%5Cb%29%5B%5Cs%5CS%5D%2A%3F%5C%3F%3E&flags=&testString=%7B%25%20if%20x%20%25%7D%0A%7B%7B%23if%20x%7D%7D%0A%7B%2Fif%7D%0A%3C%25%20%7D%20%25%3E%0A%3C%3Fphp%20endif%20%3F%3E%0A%7B%7B%20x%20%7D%7D%0A%7B%24x%7D%0A%3C%25%3D%20x%20%25%3E%0A%3C%3Fphp%20echo%20x%20%3F%3E
+export const controlCode: RegExp = new RegExp(
+  [
+    String.raw`\{%[\s\S]*?%\}`,
+    String.raw`\{\{[-~\s]*(?:[#/^!]|(?:else|end|if|range|with)\b)[\s\S]*?\}{2,}`,
+    String.raw`\{\/?(?:if|elseif|else|foreach|for|section|while)\b[^{}]*\}`,
+    String.raw`<%(?![=-])[\s\S]*?%>`,
+    String.raw`<\?(?!=|php\s+(?:echo|print)\b)[\s\S]*?\?>`,
+  ].join("|"),
+);
+
+// A name ends where nothing can continue it. An escape (`.md\:flex`), a non-ASCII character or template code
+// (`.item-{{ n }}`) makes it part of a longer name that these expressions can't match whole, so such names are left alone
+// rather than renamed in part. Forbidding `[\w-]` too keeps backtracking from matching a shorter name.
+const nameEnd = String.raw`(?![\w\\-]|[^\x00-\x7F]|\{\{(?!%)|\{%|<[?%])`;
 
 // A class in a selector of reduced CSS. The name is group 1.
 // Matches ".a" and ".b" in "#m > .a:hover, .b"; rejects ".md\:flex" and ".5em".
-// https://regex101.com/?flavor=javascript&regex=%5C.%28-%3F%5B_a-zA-Z%5D%5B%5Cw-%5D%2A%29%28%3F%21%5B%5Cw%5C%5C-%5D%7C%5B%5E%5Cx00-%5Cx7F%5D%29&flags=g&testString=%23m%20%3E%20.a%3Ahover%2C%20.b%0A.md%5C%3Aflex%20.5em
+// https://regex101.com/?flavor=javascript&regex=%5C.%28-%3F%5B_a-zA-Z%5D%5B%5Cw-%5D%2A%29%28%3F%21%5B%5Cw%5C%5C-%5D%7C%5B%5E%5Cx00-%5Cx7F%5D%7C%5C%7B%5C%7B%28%3F%21%25%29%7C%5C%7B%25%7C%3C%5B%3F%25%5D%29&flags=g&testString=%23m%20%3E%20.a%3Ahover%2C%20.b%0A.md%5C%3Aflex%20.5em
 export const classToken: RegExp = new RegExp(String.raw`\.(-?[_a-zA-Z][\w-]*)` + nameEnd, "g");
 
 // A selector is followed by `{` before any `;` or `}`, so declaration values (`url(a.png)`, `.5em`, `#fff`)
@@ -32,9 +52,14 @@ function stylesheetSelector(sigil: string): RegExp {
 // https://regex101.com/?flavor=javascript&regex=%5E-%3F%5B_a-zA-Z%5D%5B%5Cw-%5D%2A%24&flags=&testString=card%0A-card%0A_card2%0A2card%0Amd%3Aflex%0Aab-%D0%BF%D1%80%D0%B8%D0%B2%D0%B5%D1%82
 export const plainName: RegExp = /^-?[_a-zA-Z][\w-]*$/;
 
-// A token of a list of classes or ids. Matches "card" and "md:flex" in "card md:flex"; finds nothing in " ".
-// https://regex101.com/?flavor=javascript&regex=%5CS%2B&flags=g&testString=card%20md%3Aflex%0A%20
-export const listToken: RegExp = /\S+/g;
+// A token of a list of classes or ids. Template code that prints something belongs to the name it touches.
+// Matches "card", "{% if x %}", "open", "{% endif %}" and "item-{{ n }}" in "card {% if x %}open{% endif %} item-{{ n }}";
+// finds nothing in " ".
+// https://regex101.com/?flavor=javascript&regex=%5C%7B%25%5B%5Cs%5CS%5D%2A%3F%25%5C%7D%7C%5C%7B%5C%7B%5B-~%5Cs%5D%2A%28%3F%3A%5B%23%2F%5E%21%5D%7C%28%3F%3Aelse%7Cend%7Cif%7Crange%7Cwith%29%5Cb%29%5B%5Cs%5CS%5D%2A%3F%5C%7D%7B2%2C%7D%7C%5C%7B%5C%2F%3F%28%3F%3Aif%7Celseif%7Celse%7Cforeach%7Cfor%7Csection%7Cwhile%29%5Cb%5B%5E%7B%7D%5D%2A%5C%7D%7C%3C%25%28%3F%21%5B%3D-%5D%29%5B%5Cs%5CS%5D%2A%3F%25%3E%7C%3C%5C%3F%28%3F%21%3D%7Cphp%5Cs%2B%28%3F%3Aecho%7Cprint%29%5Cb%29%5B%5Cs%5CS%5D%2A%3F%5C%3F%3E%7C%28%3F%3A%28%3F%21%5C%7B%25%5B%5Cs%5CS%5D%2A%3F%25%5C%7D%7C%5C%7B%5C%7B%5B-~%5Cs%5D%2A%28%3F%3A%5B%23%2F%5E%21%5D%7C%28%3F%3Aelse%7Cend%7Cif%7Crange%7Cwith%29%5Cb%29%5B%5Cs%5CS%5D%2A%3F%5C%7D%7B2%2C%7D%7C%5C%7B%5C%2F%3F%28%3F%3Aif%7Celseif%7Celse%7Cforeach%7Cfor%7Csection%7Cwhile%29%5Cb%5B%5E%7B%7D%5D%2A%5C%7D%7C%3C%25%28%3F%21%5B%3D-%5D%29%5B%5Cs%5CS%5D%2A%3F%25%3E%7C%3C%5C%3F%28%3F%21%3D%7Cphp%5Cs%2B%28%3F%3Aecho%7Cprint%29%5Cb%29%5B%5Cs%5CS%5D%2A%3F%5C%3F%3E%29%28%3F%3A%5C%7B%25%5B%5Cs%5CS%5D%2A%3F%25%5C%7D%7C%5C%7B%5C%7B%5B%5Cs%5CS%5D%2A%3F%5C%7D%7B2%2C%7D%7C%5C%7B%5C%2F%3F%5Ba-z%24%5D%5B%5E%7B%7D%5D%2A%5C%7D%7C%3C%25%5B%5Cs%5CS%5D%2A%3F%25%3E%7C%3C%5C%3F%5B%5Cs%5CS%5D%2A%3F%5C%3F%3E%7C%5CS%29%29%2B&flags=g&testString=card%20%7B%25%20if%20x%20%25%7Dopen%7B%25%20endif%20%25%7D%20item-%7B%7B%20n%20%7D%7D%0A%20
+export const listToken: RegExp = new RegExp(
+  String.raw`${controlCode.source}|(?:(?!${controlCode.source})(?:${templateCode.source}|\S))+`,
+  "g",
+);
 
 /**
  * Class and id selectors defined in a stylesheet, minified or not, nested or not. The name is group 1.
@@ -68,15 +93,20 @@ export const javascriptType: RegExp =
 // https://regex101.com/?flavor=javascript&regex=json%24%7C%5E%28%3F%3Aimportmap%7Cspeculationrules%29%24&flags=i&testString=application%2Fld%2Bjson%0Aimportmap%0Atext%2Ftemplate
 export const dataType: RegExp = /json$|^(?:importmap|speculationrules)$/i;
 
-/** An HTML start tag with attributes. Quoted attribute values may contain `>`. */
-export const startTag: RegExp = /<[a-zA-Z][^\s/>]*\s(?:[^>"']|"[^"]*"|'[^']*')*>/g;
+// A start tag. A quoted value can contain `>`. Matches "<p title='a > b'>" and "<br>"; rejects "</p>" and "a < b".
+// https://regex101.com/?flavor=javascript&regex=%3C%5Ba-zA-Z%5D%28%3F%3A%5B%5E%3E%22%27%5D%7C%22%5B%5E%22%5D%2A%22%7C%27%5B%5E%27%5D%2A%27%29%2A%3E&flags=g&testString=%3Cp%20title%3D%27a%20%3E%20b%27%3Etext%3C%2Fp%3E%0A%3Cbr%3E%0Aa%20%3C%20b
+export const startTag: RegExp = /<[a-zA-Z](?:[^>"']|"[^"]*"|'[^']*')*>/g;
 
 // An attribute in a start tag: its name, the `=` with the spaces around it, and either the quote and the value between
-// the quotes, or the value without quotes.
+// the quotes, or the value without quotes. It can directly follow a quote or masked template code, which NUL delimits, and
+// in template code, where it can be an argument, also a parenthesis or a comma.
 // Matches "class='card open'" → ("class", "=", "'", "card open") and "for=main" → ("for", "=", , , "main"); rejects
 // "disabled" and the "id" of "data-id='7'".
-// https://regex101.com/?flavor=javascript&regex=%28%3F%3C%3D%5B%5Cs%22%27%5D%29%28%5B%5E%5Cs%22%27%3C%3E%2F%3D%5D%2B%29%28%5Cs%2A%3D%5Cs%2A%29%28%3F%3A%28%5B%22%27%5D%29%28%28%3F%3A%28%3F%21%5C3%29%5B%5Cs%5CS%5D%29%2A%29%5C3%7C%28%5B%5E%5Cs%22%27%3D%3C%3E%60%5D%2B%29%29&flags=g&testString=%3Cinput%20class%3D%27card%20open%27%20for%3Dmain%20disabled%20data-id%3D%277%27%3E
-export const tagAttribute: RegExp = /(?<=[\s"'])([^\s"'<>/=]+)(\s*=\s*)(?:(["'])((?:(?!\3)[\s\S])*)\3|([^\s"'=<>`]+))/g;
+// https://regex101.com/?flavor=javascript&regex=%28%3F%3C%3D%5B%5Cs%22%27%28%2C%5Cx00%5D%29%28%5B%5E%5Cs%22%27%3C%3E%2F%3D%28%2C%5Cx00%5D%2B%29%28%5Cs%2A%3D%5Cs%2A%29%28%3F%3A%28%5B%22%27%5D%29%28%28%3F%3A%28%3F%21%5C3%29%5B%5Cs%5CS%5D%29%2A%29%5C3%7C%28%5B%5E%5Cs%22%27%3D%3C%3E%5C%60%5D%2B%29%29&flags=g&testString=%3Cinput%20class%3D%27card%20open%27%20for%3Dmain%20disabled%20data-id%3D%277%27%3E
+export const tagAttribute: RegExp = new RegExp(
+  String.raw`(?<=[\s"'(,\x00])([^\s"'<>/=(,\x00]+)(\s*=\s*)(?:(["'])((?:(?!\3)[\s\S])*)\3|([^\s"'=<>\`]+))`,
+  "g",
+);
 
 // A link to an element of the same document. The id is group 1. Matches "#main"; rejects "#" and "page.html#main".
 // https://regex101.com/?flavor=javascript&regex=%5E%23%28-%3F%5B_a-zA-Z%5D%5B%5Cw-%5D%2A%29%24&flags=&testString=%23main%0A%23%0Apage.html%23main
@@ -158,12 +188,13 @@ export const argumentToken: RegExp = new RegExp(
   "g",
 );
 
-// A class or id in a selector string: the sigil is group 1, the name group 2. An attribute selector matches as a whole,
-// without groups, so that it can be skipped.
-// Matches "#main", ".card" and "[href$=\".pdf\"]"; rejects the escaped names ".md\\:flex" and ".foo\\.bar".
-// https://regex101.com/?flavor=javascript&regex=%5C%5B%5B%5E%5C%5D%5D%2A%5C%5D%7C%28%3F%3C%21%5C%5C%29%28%5B.%23%5D%29%28-%3F%5B_a-zA-Z%5D%5B%5Cw-%5D%2A%29%28%3F%21%5B%5Cw%5C%5C-%5D%7C%5B%5E%5Cx00-%5Cx7F%5D%29&flags=g&testString=%23main%20%3E%20.card%5Bhref%24%3D%22.pdf%22%5D%0A.md%5C%5C%3Aflex%20.foo%5C%5C.bar
+// A class or id in a selector string: the sigil is group 1, the name group 2. An attribute selector and template code
+// match as a whole, without groups, so that they can be skipped.
+// Matches "#main", ".card" and "[href$='.pdf']" in "#main > .card[href$='.pdf']"; rejects the escaped names
+// ".md\\:flex" and ".foo\\.bar", and ".item-{$n}", which isn't whole.
+// https://regex101.com/?flavor=javascript&regex=%5C%7B%25%5B%5Cs%5CS%5D%2A%3F%25%5C%7D%7C%5C%7B%5C%7B%5B%5Cs%5CS%5D%2A%3F%5C%7D%7B2%2C%7D%7C%5C%7B%5C%2F%3F%5Ba-z%24%5D%5B%5E%7B%7D%5D%2A%5C%7D%7C%3C%25%5B%5Cs%5CS%5D%2A%3F%25%3E%7C%3C%5C%3F%5B%5Cs%5CS%5D%2A%3F%5C%3F%3E%7C%5C%5B%5B%5E%5C%5D%5D%2A%5C%5D%7C%28%3F%3C%21%5C%5C%29%28%5B.%23%5D%29%28-%3F%5B_a-zA-Z%5D%5B%5Cw-%5D%2A%29%28%3F%21%5B%5Cw%5C%5C-%5D%7C%5B%5E%5Cx00-%5Cx7F%5D%7C%5C%7B%5C%7B%28%3F%21%25%29%7C%5C%7B%25%7C%3C%5B%3F%25%5D%29%28%3F%21%5C%7B%29&flags=g&testString=%23main%20%3E%20.card%5Bhref%24%3D%27.pdf%27%5D%0A.md%5C%3Aflex%20.foo%5C.bar%20.item-%7B%24n%7D
 export const prefixedSelector: RegExp = new RegExp(
-  String.raw`\[[^\]]*\]|(?<!\\)([.#])(-?[_a-zA-Z][\w-]*)` + nameEnd,
+  String.raw`${templateCode.source}|\[[^\]]*\]|(?<!\\)([.#])(-?[_a-zA-Z][\w-]*)` + nameEnd + String.raw`(?!\{)`,
   "g",
 );
 

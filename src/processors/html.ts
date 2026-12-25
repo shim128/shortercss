@@ -7,6 +7,7 @@ import {
   scriptType,
   startTag,
   tagAttribute,
+  templateCode,
 } from "../utils/expressions.ts";
 import { classNames, idNames } from "../utils/map-names.ts";
 import { mask } from "../utils/mask.ts";
@@ -50,28 +51,46 @@ function bodyProcessor(tag: string, element: string): Processor {
   return scriptProcessors.find(([pattern]) => pattern.test(type))?.[1] ?? html;
 }
 
+/** Picks the processor for the value of an attribute, by its name in lower case and the quote around it, if any. */
+type PickProcessor = (name: string, quote: string) => Processor;
+
+const inTag: PickProcessor = (name) => rewriters.get(name) ?? unchanged;
+
+/** In the template code of a tag, a value without quotes is a variable: `{% if x %}`, `<?php echo 'class="open"' ?>`. */
+const inTagCode: PickProcessor = (name, quote) => (quote ? inTag(name, quote) : unchanged);
+
+/** In other template code, only `class` is sure to end up as an attribute: `{{ form.email(class="card") }}`. */
+const inCode: PickProcessor = (name, quote) => (quote && name === "class" ? classNames : unchanged);
+
 /**
  * Runs every inline script and style through the jsStrings and css processors, then replaces class names
  * and id references in the attributes of the remaining markup.
  */
 const html: Processor = (file, classLibrary, idLibrary) => {
-  const rewriteAttributes = (tag: string): string =>
-    tag.replace(
-      tagAttribute,
-      (_, name: string, assign: string, quote: string | undefined, quoted: string | undefined, bare: string) => {
-        const rewrite = rewriters.get(name.toLowerCase()) ?? unchanged;
-        return name + assign + (quote ?? "") + rewrite(quoted ?? bare, classLibrary, idLibrary) + (quote ?? "");
-      },
-    );
-
-  // Masked so that the attribute pass can't match inside them, e.g. `el.id = "foo"` in a script.
-  const { text, unmask } = mask(file, hiddenMarkup, ([body, tag, element, comment]) =>
+  // Masked so that the expressions for tags can't match inside them, e.g. `el.id = "foo"` in a script.
+  const hidden = mask(file, hiddenMarkup, ([body, tag, element, comment]) =>
     tag !== undefined && element !== undefined
       ? bodyProcessor(tag, element)(body, classLibrary, idLibrary)
       : // A conditional comment holds markup for old browsers.
         `<!--${html(comment ?? "", classLibrary, idLibrary)}-->`,
   );
-  return unmask(text.replace(startTag, rewriteAttributes));
+  // Masked so that a quote or a `>` in it doesn't end a value or a tag.
+  const code = mask(hidden.text, templateCode);
+
+  const rewriteAttributes = (text: string, pick: PickProcessor): string =>
+    text.replace(tagAttribute, (_, name: string, assign: string, quote = "", quoted?: string, bare = "") => {
+      const value = code.unmask(quoted ?? bare);
+      return name + assign + quote + pick(name.toLowerCase(), quote)(value, classLibrary, idLibrary) + quote;
+    });
+  const rewriteTags = (text: string): string =>
+    text.replace(startTag, (tag) =>
+      code.unmask(rewriteAttributes(tag, inTag), (part) => rewriteAttributes(part, inTagCode)),
+    );
+  // PHP between tags is a program, in which `class = 'x'` can be a query, but the tags in its strings are markup.
+  const rewriteCode = (part: string): string =>
+    part.startsWith("<?") || part.search(startTag) >= 0 ? rewriteTags(part) : rewriteAttributes(part, inCode);
+
+  return hidden.unmask(code.unmask(rewriteTags(code.text), rewriteCode));
 };
 
 export default html;

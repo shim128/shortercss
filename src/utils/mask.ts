@@ -5,8 +5,8 @@ export const placeholder: RegExp = /\x00\d+:\d+\x00/;
 export interface Masked {
   /** The source with every hidden part replaced by a placeholder. */
   text: string;
-  /** Puts the hidden parts back. */
-  unmask: (text: string) => string;
+  /** Puts the hidden parts back, each through `rewrite` if it's given. */
+  unmask: (text: string, rewrite?: (part: string) => string) => string;
 }
 
 let maskId = 0;
@@ -30,5 +30,9 @@ export function mask(source: string, pattern: RegExp, transform?: (part: RegExpE
   text += source.slice(last);
   // \x00, not \0: "\0" followed by the id's digits would read as an octal escape.
   const restore = new RegExp(String.raw`\x00${id}:(\d+)\x00`, "g");
-  return { text, unmask: (masked) => masked.replace(restore, (_, index: string) => parts[Number(index)] ?? "") };
+  return {
+    text,
+    unmask: (masked, rewrite = (part) => part) =>
+      masked.replace(restore, (_, index: string) => rewrite(parts[Number(index)] ?? "")),
+  };
 }

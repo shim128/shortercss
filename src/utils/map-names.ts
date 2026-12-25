@@ -1,5 +1,5 @@
 import type { Processor } from "../config.ts";
-import { dottedWords, listToken, notSelector, plainName, prefixedSelector } from "./expressions.ts";
+import { dottedWords, listToken, notSelector, plainName, prefixedSelector, templateCode } from "./expressions.ts";
 import type { LibraryInstance } from "./library.ts";
 
 /** Maps every token of a space-separated list that is a plain name; other tokens stay as they are. */
@@ -26,7 +26,7 @@ export const selector: Processor = (value, classLibrary, idLibrary) =>
  * `li.card` or `errors.missing`, only have those classes renamed that stylesheets or markup have already brought up.
  */
 export const likelySelector: Processor = (value, classLibrary, idLibrary) => {
-  if (notSelector.test(value)) return value;
+  if (notSelector.test(value.replaceAll(templateCode, ""))) return value;
   if (!dottedWords.test(value)) return selector(value, classLibrary, idLibrary);
   const [first, ...others] = value.split(".");
   return [first, ...others.map((name) => (classLibrary.has(name) ? classLibrary.use(name) : name))].join(".");

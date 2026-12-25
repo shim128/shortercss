@@ -219,6 +219,71 @@ describe("html that 2.1.2 handled", () => {
   );
 });
 
+// Markup that a server or a library fills in. 2.1.2 left an attribute with template code in it alone.
+describe("template code in html", () => {
+  // `card` shortens to a, `open` to b and the id `main` to a.
+  test.each([
+    ['<p class="card {% if active %}open{% endif %}">', '<p class="a {% if active %}b{% endif %}">'],
+    ['<p class="card {{#if active}}open{{else}}card{{/if}}">', '<p class="a {{#if active}}b{{else}}a{{/if}}">'],
+    ['<p class="card {{ if .Active }}open{{ end }}">', '<p class="a {{ if .Active }}b{{ end }}">'],
+    ["<p class=\"card {if $a eq 'x'}open{/if}\">", "<p class=\"a {if $a eq 'x'}b{/if}\">"],
+    ['<p class="card <% if (active) { %>open<% } %>">', '<p class="a <% if (active) { %>b<% } %>">'],
+    ['<p class="card <?php if ($a > 1): ?>open<?php endif ?>">', '<p class="a <?php if ($a > 1): ?>b<?php endif ?>">'],
+  ])("#24 renames the names between tags: %s", (input, output) => {
+    const { cl, il } = fresh();
+    css(".card{x:y}.open{x:y}#main{x:y}", cl, il);
+    expect(html(input, cl, il)).toBe(output);
+  });
+
+  test.each([
+    ['<p class="card {{ open }}">', '<p class="a {{ open }}">'],
+    ['<p class="card open-{{ size }} {{ size }}-open">', '<p class="a open-{{ size }} {{ size }}-open">'],
+    ['<p class="card <?= $open ?> open-<?php echo $n ?>">', '<p class="a <?= $open ?> open-<?php echo $n ?>">'],
+    ["<p class=\"card <%= active ? 'open' : '' %>\">", "<p class=\"a <%= active ? 'open' : '' %>\">"],
+    ['<p class="card {$open} open-{$size}">', '<p class="a {$open} open-{$size}">'],
+    ['<p id="{{ main }}" class={{ open }}>', '<p id="{{ main }}" class={{ open }}>'],
+    ['<p class="card {{ "open" }} open">', '<p class="a {{ "open" }} b">'],
+  ])("#24 leaves the code and what it touches alone: %s", (input, output) => {
+    const { cl, il } = fresh();
+    css(".card{x:y}.open{x:y}#main{x:y}", cl, il);
+    expect(html(input, cl, il)).toBe(output);
+  });
+
+  test.each([
+    ['<p {% if a > b %}hidden{% endif %} class="card">', '<p {% if a > b %}hidden{% endif %} class="a">'],
+    ['<p title="{{ a > "b" }}" class="card">', '<p title="{{ a > "b" }}" class="a">'],
+    ["<li <?php if ($n > 1) echo 'class=\"open\"' ?> id=main>", "<li <?php if ($n > 1) echo 'class=\"b\"' ?> id=a>"],
+    ["<li<?php if ($x) echo ' class=\"open\"' ?>>", "<li<?php if ($x) echo ' class=\"b\"' ?>>"],
+    ['<li {% if x %}class="open"{% endif %}>', '<li {% if x %}class="b"{% endif %}>'],
+    ["<?php echo '<p class=\"card\">' ?>", "<?php echo '<p class=\"a\">' ?>"],
+    ['{{ form.email(class="card", id=main) }}', '{{ form.email(class="a", id=main) }}'],
+    ["<?php $q = \"WHERE class = 'card'\" ?>", "<?php $q = \"WHERE class = 'card'\" ?>"],
+    ['<a {% url "x" id=main %} class="card">', '<a {% url "x" id=main %} class="a">'],
+  ])("#24 reads a tag with code in it: %s", (input, output) => {
+    const { cl, il } = fresh();
+    css(".card{x:y}.open{x:y}#main{x:y}", cl, il);
+    expect(html(input, cl, il)).toBe(output);
+  });
+
+  test.each([
+    ['el.className = "card {{ open }}"', 'el.className = "a {{ open }}"'],
+    ['document.getElementById("{{ main }}")', 'document.getElementById("{{ main }}")'],
+    ['$("#{{ form.open }} .card")', '$("#{{ form.open }} .a")'],
+    ['$("#main-{{ n }} .card, .open-{$n}")', '$("#main-{{ n }} .a, .open-{$n}")'],
+  ])("#24 leaves template code in scripts alone: %s", (input, output) => {
+    const { cl, il } = fresh();
+    css(".card{x:y}.open{x:y}#main{x:y}", cl, il);
+    expect(html(`<script>${input}</script>`, cl, il)).toBe(`<script>${output}</script>`);
+  });
+
+  test("#24 leaves a name alone that template code continues in an inline stylesheet", () => {
+    const { cl, il } = fresh();
+    expect(html("<style>.card-{{ n }} {x:y} .card{x:y}</style>", cl, il)).toBe(
+      "<style>.card-{{ n }} {x:y} .a{x:y}</style>",
+    );
+  });
+});
+
 // `keep` shortens to `a` and `drop`, which isn't used, to `b`.
 describe("remove-unused with functional pseudo-classes", () => {
   test.each([
