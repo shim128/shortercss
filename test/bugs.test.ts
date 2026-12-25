@@ -310,6 +310,17 @@ describe("escaped characters", () => {
     expect(css(input, cl, il)).toBe(output);
   });
 
+  // `.drop` shortens to `b`. A name that css leaves alone isn't that class just because it starts with a "b".
+  test.each([String.raw`.b\:flex{x:y}`, ".bп{x:y}", String.raw`.foo\.b{x:y}`, String.raw`.b\[1\,2\]{x:y}`])(
+    "#18 removeUnused keeps %s when the shortname b is unused",
+    (rule) => {
+      const { cl, il } = fresh();
+      const reduced = css(`.keep{x:y}.drop{x:y}${rule}`, cl, il);
+      cl.use("keep");
+      expect(removeUnused(reduced, cl, il)).toBe(`.a{x:y}${rule}`);
+    },
+  );
+
   test("#17 jsStrings leaves a name with an escaped dot alone", () => {
     const { cl, il } = fresh();
     expect(jsStrings(String.raw`document.querySelector(".foo\\.bar .card")`, cl, il)).toBe(

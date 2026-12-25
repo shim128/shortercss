@@ -13,6 +13,11 @@ export const cssHiddenParts: RegExp =
 // Forbidding `[\w-]` too keeps backtracking from matching a shorter name.
 const nameEnd = String.raw`(?![\w\\-]|[^\x00-\x7F])`;
 
+// A class in a selector of reduced CSS. The name is group 1.
+// Matches ".a" and ".b" in "#m > .a:hover, .b"; rejects ".md\:flex" and ".5em".
+// https://regex101.com/?flavor=javascript&regex=%5C.%28-%3F%5B_a-zA-Z%5D%5B%5Cw-%5D%2A%29%28%3F%21%5B%5Cw%5C%5C-%5D%7C%5B%5E%5Cx00-%5Cx7F%5D%29&flags=g&testString=%23m%20%3E%20.a%3Ahover%2C%20.b%0A.md%5C%3Aflex%20.5em
+export const classToken: RegExp = new RegExp(String.raw`\.(-?[_a-zA-Z][\w-]*)` + nameEnd, "g");
+
 // A selector is followed by `{` before any `;` or `}`, so declaration values (`url(a.png)`, `.5em`, `#fff`)
 // never match, and it isn't part of an at-rule prelude (`@media (min-width: 40.5em)`, `@layer a.b`).
 function stylesheetSelector(sigil: string): RegExp {

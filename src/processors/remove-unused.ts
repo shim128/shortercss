@@ -1,12 +1,11 @@
 import type { Processor } from "../config.ts";
-import { cssHiddenParts } from "../utils/expressions.ts";
+import { classToken, cssHiddenParts } from "../utils/expressions.ts";
 import { mask, placeholder } from "../utils/mask.ts";
 
 /** A rule without nested rules: the prelude is group 1, the declarations group 2. */
 const leafRule = /([^{};]+)\{([^{}]*)\}/g;
 /** Whitespace and (masked) comments before a prelude's first selector. */
 const leadingTrivia = new RegExp(String.raw`^(?:\s|${placeholder.source})*`);
-const classToken = /\.(-?[_a-zA-Z][\w-]*)/g;
 
 /** Splits a selector list on the commas that aren't inside parentheses, e.g. in `:is(.a, .b)`. */
 function splitSelectorList(selectorList: string): string[] {
