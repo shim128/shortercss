@@ -1,5 +1,5 @@
 import type { Processor } from "../config.ts";
-import { listToken, plainName, prefixedSelector } from "./expressions.ts";
+import { dottedWords, listToken, notSelector, plainName, prefixedSelector } from "./expressions.ts";
 import type { LibraryInstance } from "./library.ts";
 
 /** Maps every token of a space-separated list that is a plain name; other tokens stay as they are. */
@@ -20,3 +20,14 @@ export const selector: Processor = (value, classLibrary, idLibrary) =>
   value.replace(prefixedSelector, (token, sigil: string | undefined, name: string | undefined) =>
     sigil === undefined || name === undefined ? token : sigil + (sigil === "#" ? idLibrary : classLibrary).use(name),
   );
+
+/**
+ * A string that is probably a selector: jQuery shares `$` and names such as `find` with other code. Words with dots, like
+ * `li.card` or `errors.missing`, only have those classes renamed that stylesheets or markup have already brought up.
+ */
+export const likelySelector: Processor = (value, classLibrary, idLibrary) => {
+  if (notSelector.test(value)) return value;
+  if (!dottedWords.test(value)) return selector(value, classLibrary, idLibrary);
+  const [first, ...others] = value.split(".");
+  return [first, ...others.map((name) => (classLibrary.has(name) ? classLibrary.use(name) : name))].join(".");
+};

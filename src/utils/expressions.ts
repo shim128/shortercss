@@ -155,3 +155,13 @@ export const prefixedSelector: RegExp = new RegExp(
   String.raw`\[[^\]]*\]|(?<!\\)([.#])(-?[_a-zA-Z][\w-]*)` + nameEnd,
   "g",
 );
+
+// Markup or a path, which can't be a selector. In an attribute selector, both can stand.
+// Matches "<" of "<li class='card'>" and "/" of "/api/cards.json"; finds nothing in ".card" and "a[href='/home']".
+// https://regex101.com/?flavor=javascript&regex=%5E%5B%5E%5B%5D%2A%5B%3C%2F%5D&flags=&testString=%3Cli%20class%3D%27card%27%3E%0A%2Fapi%2Fcards.json%0A.card%0Aa%5Bhref%3D%27%2Fhome%27%5D
+export const notSelector: RegExp = /^[^[]*[</]/;
+
+// Words with dots between them: a selector, or just as well a key or a file name.
+// Matches "li.card" and "errors.missing"; rejects ".card" and "ul .card".
+// https://regex101.com/?flavor=javascript&regex=%5E%5B%5Cw-%5D%2B%28%3F%3A%5C.%5B%5Cw-%5D%2B%29%2B%24&flags=&testString=li.card%0Aerrors.missing%0A.card%0Aul%20.card
+export const dottedWords: RegExp = /^[\w-]+(?:\.[\w-]+)+$/;

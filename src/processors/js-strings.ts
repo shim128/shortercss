@@ -1,6 +1,6 @@
 import type { Processor } from "../config.ts";
 import { argumentToken, call, classAssignment, idAssignment, joinedEnd, joinedStart } from "../utils/expressions.ts";
-import { classNames, idNames, selector } from "../utils/map-names.ts";
+import { classNames, idNames, likelySelector, selector } from "../utils/map-names.ts";
 
 /** What the string arguments of a call hold, and which of its arguments (from 0) do; all of them if left out. */
 interface NameCall {
@@ -8,19 +8,37 @@ interface NameCall {
   readonly positions?: readonly number[];
 }
 
-const nameCalls: ReadonlyMap<string, NameCall> = new Map<string, NameCall>([
-  [".getElementById", { rewrite: idNames, positions: [0] }],
-  [".getElementsByClassName", { rewrite: classNames, positions: [0] }],
-  [".classList.add", { rewrite: classNames }],
-  [".classList.remove", { rewrite: classNames }],
-  [".classList.toggle", { rewrite: classNames, positions: [0] }],
-  [".classList.contains", { rewrite: classNames, positions: [0] }],
-  [".classList.replace", { rewrite: classNames, positions: [0, 1] }],
-  [".querySelector", { rewrite: selector, positions: [0] }],
-  [".querySelectorAll", { rewrite: selector, positions: [0] }],
-  [".closest", { rewrite: selector, positions: [0] }],
-  [".matches", { rewrite: selector, positions: [0] }],
-]);
+interface NameCalls extends NameCall {
+  /** The calls: a method with the dot before it, or a function. */
+  readonly calls: readonly string[];
+}
+
+const dom: readonly NameCalls[] = [
+  { calls: [".getElementById"], rewrite: idNames, positions: [0] },
+  { calls: [".getElementsByClassName"], rewrite: classNames, positions: [0] },
+  { calls: [".classList.add", ".classList.remove"], rewrite: classNames },
+  { calls: [".classList.toggle", ".classList.contains"], rewrite: classNames, positions: [0] },
+  { calls: [".classList.replace"], rewrite: classNames, positions: [0, 1] },
+  { calls: [".querySelector", ".querySelectorAll", ".closest"], rewrite: selector, positions: [0] },
+  { calls: [".matches"], rewrite: likelySelector, positions: [0] },
+];
+
+const jQuery: readonly NameCalls[] = [
+  { calls: ["$", ".$", "jQuery", ".jQuery"], rewrite: likelySelector, positions: [0, 1] },
+  { calls: [".find", ".children", ".siblings", ".parent", ".parents"], rewrite: likelySelector, positions: [0] },
+  { calls: [".next", ".nextAll", ".prev", ".prevAll"], rewrite: likelySelector, positions: [0] },
+  { calls: [".nextUntil", ".prevUntil", ".parentsUntil"], rewrite: likelySelector, positions: [0, 1] },
+  { calls: [".is", ".not", ".filter"], rewrite: likelySelector, positions: [0] },
+  { calls: [".appendTo", ".prependTo", ".insertAfter", ".insertBefore"], rewrite: likelySelector, positions: [0] },
+  // The first argument is an event, which can have a namespace: `click.menu`.
+  { calls: [".on", ".off", ".one"], rewrite: likelySelector, positions: [1] },
+  { calls: [".delegate", ".undelegate"], rewrite: likelySelector, positions: [0] },
+  { calls: [".addClass", ".removeClass", ".toggleClass", ".hasClass"], rewrite: classNames, positions: [0] },
+];
+
+const nameCalls: ReadonlyMap<string, NameCall> = new Map(
+  [...dom, ...jQuery].flatMap(({ calls, ...nameCall }) => calls.map((name) => [name, nameCall] as const)),
+);
 
 /** A call or bracket around the current position. `call` is missing where strings don't hold names. */
 interface Frame {
@@ -101,8 +119,8 @@ function* findNameStrings(source: string): Generator<NameString & { readonly ind
 }
 
 /**
- * Dumb search for selector strings passed to DOM methods and properties. This only works on libraries
- * which are fully built, and doesn't follow names built at runtime (concatenation, computed template literals).
+ * Dumb search for selector strings passed to DOM and jQuery methods, or assigned to DOM properties. This only works on
+ * libraries which are fully built, and doesn't follow names built at runtime (concatenation, computed template literals).
  */
 const jsStrings: Processor = (file, classLibrary, idLibrary) => {
   const rewriteString = (string: NameString): string => {
