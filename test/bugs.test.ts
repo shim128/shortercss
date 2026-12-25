@@ -250,6 +250,38 @@ describe("link targets", () => {
   });
 });
 
+// The names in these attributes were left as they are, while the elements and rules that they refer to were renamed.
+describe("references in other attributes", () => {
+  // `card` shortens to a, `open` to b, and the ids `main` to a and `menu` to b.
+  test.each([
+    ['<rect fill="url(#main)" clip-path=\'url("#menu")\'/>', '<rect fill="url(#a)" clip-path=\'url("#b")\'/>'],
+    ["<g style=\"color: red; filter: url('#main')\"></g>", "<g style=\"color: red; filter: url('#a')\"></g>"],
+    ['<g style="filter: url(&quot;#main&quot;)"></g>', '<g style="filter: url(&quot;#a&quot;)"></g>'],
+    [
+      "<b onclick=\"document.getElementById('menu').classList.toggle('open')\">",
+      "<b onclick=\"document.getElementById('b').classList.toggle('b')\">",
+    ],
+    ["<b onClick='this.className = \"card\"'>", "<b onClick='this.className = \"a\"'>"],
+    ["<b onclick=\"$('#menu').addClass('open')\">", "<b onclick=\"$('#b').addClass('b')\">"],
+    ['<p itemscope itemref="main menu"></p>', '<p itemscope itemref="a b"></p>'],
+    ['<button interestfor="menu"></button>', '<button interestfor="b"></button>'],
+  ])("#26 html renames them in %s", (input, output) => {
+    const { cl, il } = fresh();
+    css(".card{x:y}.open{x:y}#main{x:y}#menu{x:y}", cl, il);
+    expect(html(input, cl, il)).toBe(output);
+  });
+
+  test.each([
+    '<p title="url(card.png) #main"></p>',
+    '<p style="background: url(card.png#main)"></p>',
+    '<p one="card">',
+  ])("#26 html leaves %s alone", (input) => {
+    const { cl, il } = fresh();
+    css(".card{x:y}.open{x:y}#main{x:y}#menu{x:y}", cl, il);
+    expect(html(input, cl, il)).toBe(input);
+  });
+});
+
 // Markup that a server or a library fills in. 2.1.2 left an attribute with template code in it alone.
 describe("template code in html", () => {
   // `card` shortens to a, `open` to b and the id `main` to a.

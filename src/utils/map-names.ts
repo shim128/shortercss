@@ -1,5 +1,13 @@
 import type { Processor } from "../config.ts";
-import { dottedWords, listToken, notSelector, plainName, prefixedSelector, templateCode } from "./expressions.ts";
+import {
+  dottedWords,
+  listToken,
+  notSelector,
+  plainName,
+  prefixedSelector,
+  templateCode,
+  urlIdReference,
+} from "./expressions.ts";
 import type { LibraryInstance } from "./library.ts";
 
 /** Maps every token of a space-separated list that is a plain name; other tokens stay as they are. */
@@ -14,6 +22,10 @@ export const classNames: Processor = (value, classLibrary) => mapNames(value, cl
 
 /** A space-separated list of ids. */
 export const idNames: Processor = (value, _classLibrary, idLibrary) => mapNames(value, idLibrary);
+
+/** CSS with `url(#id)` references, e.g. `fill: url(#gradient)`. */
+export const urlReferences: Processor = (value, _classLibrary, idLibrary) =>
+  value.replace(urlIdReference, (_, url: string, name: string) => url + idLibrary.use(name));
 
 /** A selector, e.g. `#main > .item`. */
 export const selector: Processor = (value, classLibrary, idLibrary) =>

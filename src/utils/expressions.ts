@@ -70,8 +70,13 @@ export const listToken: RegExp = new RegExp(
 export const classSelector: RegExp = stylesheetSelector(String.raw`\.`);
 export const idSelector: RegExp = stylesheetSelector("#");
 
-/** An id reference in `url(#id)`, e.g. an SVG gradient or filter: `url(#` is group 1, the id group 2. */
-export const urlIdReference: RegExp = new RegExp(String.raw`(url\(\s*["']?#)(-?[_a-zA-Z][\w-]*)` + nameEnd, "g");
+// A reference to an id in CSS, where an attribute can have the quotes escaped. `url(#` is group 1, the id group 2.
+// Matches "url(#main)" and "url(&quot;#main&quot;)"; rejects "url(page.svg#main)".
+// https://regex101.com/?flavor=javascript&regex=%28url%5C%28%5Cs%2A%28%3F%3A%5B%22%27%5D%7C%26quot%3B%7C%26%2339%3B%29%3F%23%29%28-%3F%5B_a-zA-Z%5D%5B%5Cw-%5D%2A%29%28%3F%21%5B%5Cw%5C%5C-%5D%7C%5B%5E%5Cx00-%5Cx7F%5D%7C%5C%7B%5C%7B%28%3F%21%25%29%7C%5C%7B%25%7C%3C%5B%3F%25%5D%29&flags=g&testString=url%28%23main%29%0Aurl%28%26quot%3B%23main%26quot%3B%29%0Aurl%28page.svg%23main%29
+export const urlIdReference: RegExp = new RegExp(
+  String.raw`(url\(\s*(?:["']|&quot;|&#39;)?#)(-?[_a-zA-Z][\w-]*)` + nameEnd,
+  "g",
+);
 
 // The parts of a document that aren't markup: the body of a `<script>` or `<style>` element, with its start tag as group
 // 1 and its name as group 2, and a comment, with its text as group 3. A tag that a comment mentions starts no element.

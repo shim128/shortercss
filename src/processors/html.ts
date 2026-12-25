@@ -9,7 +9,7 @@ import {
   tagAttribute,
   templateCode,
 } from "../utils/expressions.ts";
-import { classNames, idNames } from "../utils/map-names.ts";
+import { classNames, idNames, urlReferences } from "../utils/map-names.ts";
 import { mask } from "../utils/mask.ts";
 import css from "./css.ts";
 import jsStrings from "./js-strings.ts";
@@ -29,7 +29,8 @@ interface NameAttributes {
 
 const nameAttributes: readonly NameAttributes[] = [
   { attributes: ["class"], rewrite: classNames },
-  { attributes: ["id", "for", "form", "list", "headers", "popovertarget", "commandfor"], rewrite: idNames },
+  { attributes: ["id", "for", "form", "list", "headers", "itemref"], rewrite: idNames },
+  { attributes: ["popovertarget", "commandfor", "interestfor"], rewrite: idNames },
   { attributes: ["aria-activedescendant", "aria-controls", "aria-describedby", "aria-details"], rewrite: idNames },
   { attributes: ["aria-errormessage", "aria-flowto", "aria-labelledby", "aria-owns"], rewrite: idNames },
   // The older way to mark the target of a link.
@@ -60,7 +61,10 @@ type PickProcessor = (name: string, quote: string) => Processor;
 const inTag =
   (element: string): PickProcessor =>
   (name) =>
-    rewriters.get(`${element.toLowerCase()} ${name}`) ?? rewriters.get(name) ?? unchanged;
+    rewriters.get(`${element.toLowerCase()} ${name}`) ??
+    rewriters.get(name) ??
+    // An event handler, or perhaps a style: `fill="url(#gradient)"`.
+    (name.startsWith("on") ? jsStrings : urlReferences);
 
 /** In the template code of a tag, a value without quotes is a variable: `{% if x %}`, `<?php echo 'class="open"' ?>`. */
 const inTagCode =
