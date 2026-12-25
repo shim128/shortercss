@@ -85,7 +85,7 @@ interface NameString {
   /** The string with its quotes. */
   readonly literal: string;
   readonly rewrite: Processor;
-  /** The `+` before and after it, if something is added to it there. */
+  /** The `+` before it, and the `+` or `.concat(` after it, if something is added to it there. */
   readonly before?: string | undefined;
   readonly after?: string | undefined;
 }

@@ -306,6 +306,8 @@ describe("js-strings joined to something computed", () => {
     ['el.classList.add(base + " one")', 'el.classList.add(base + " a")'],
     ['el.id = "one-" + n', 'el.id = "one-" + n'],
     ['el.className = "one two_" + size', 'el.className = "a two_" + size'],
+    ['el.className = "one two-".concat(size)', 'el.className = "a two-".concat(size)'],
+    ['el.classList.add("one-".concat(size), "two")', 'el.classList.add("one-".concat(size), "b")'],
     ['el.className = "one" + (open ? " two" : "")', 'el.className = "a" + (open ? " two" : "")'],
   ])("#22 only maps whole names: %s", (input, output) => {
     const { cl, il } = fresh();
