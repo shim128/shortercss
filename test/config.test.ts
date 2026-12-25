@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vite-plus/test";
-import { css, defineConfig, html, loadConfig } from "../src/index.ts";
+import ShorterCSS, { ConfigError, css, defineConfig, html, loadConfig } from "../src/index.ts";
 
 const fixtures = fileURLToPath(new URL("./fixtures/", import.meta.url));
 
@@ -23,14 +23,61 @@ describe("loadConfig", () => {
 
   test("rejects modules that don't export a config", () => {
     expect(() => loadConfig("config-invalid/shortercss.config.js", fixtures)).toThrow(
-      /must export a config object with processors/,
+      expect.objectContaining({
+        name: "ConfigError",
+        message: expect.stringContaining("shortercss.config.js: it must be an object with processors"),
+      }),
     );
   });
 
   test("says where it looked when there is no config", () => {
     expect(() => loadConfig(undefined, fileURLToPath(new URL(".", import.meta.url)))).toThrow(
-      /No shortercss config found in .* \(looked for shortercss\.config\.js, /,
+      expect.objectContaining({
+        name: "ConfigError",
+        message: expect.stringContaining("(looked for shortercss.config.js, "),
+      }),
     );
+  });
+});
+
+// Projects without TypeScript get no other warning. If `ignores: ["js-*"]` were accepted, it would protect nothing, and
+// the names that are meant to stay would be renamed.
+describe("config of the wrong shape", () => {
+  const processors = { css, html };
+
+  test.each([
+    [null, "it must be an object with processors"],
+    [{}, "it must be an object with processors"],
+    [{ processors: { css: "css" } }, "processors must be functions"],
+    [{ processors, bindings: ["css"] }, "bindings must be an object of arrays of file extensions"],
+    [{ processors, bindings: { css: "css" } }, "bindings must be an object of arrays of file extensions"],
+    [{ processors, ignores: ["js-*"] }, "ignores must be an object with classes and ids"],
+    [{ processors, ignores: { class: ["js-*"] } }, "ignores must be an object with classes and ids"],
+    [
+      { processors, ignores: { classes: "js-*" } },
+      "ignores.classes and ignores.ids must be arrays of names, globs or regular expressions",
+    ],
+    [
+      { processors, ignores: { ids: [1] } },
+      "ignores.classes and ignores.ids must be arrays of names, globs or regular expressions",
+    ],
+  ])("the constructor rejects %j", (config, problem) => {
+    const create = (): ShorterCSS => Reflect.construct(ShorterCSS, [config]);
+    expect(create).toThrow(ConfigError);
+    expect(create).toThrow(`Invalid shortercss config: ${problem}`);
+  });
+
+  test("an undefined part counts as missing", () => {
+    const config = { processors, bindings: undefined, ignores: { classes: undefined, ids: ["app"] } };
+    const instance: ShorterCSS = Reflect.construct(ShorterCSS, [config]);
+    expect(instance.ignores).toEqual({ classes: [], ids: ["app"] });
+    expect(instance.bindings).toEqual({ css: ["css"], html: ["html"] });
+  });
+
+  test("other parts are left to task runners", () => {
+    const config = { processors, ignores: { classes: ["js-*"] }, src: "." };
+    const instance: ShorterCSS = Reflect.construct(ShorterCSS, [config]);
+    expect(instance.classLibrary.use("js-hook")).toBe("js-hook");
   });
 });
 

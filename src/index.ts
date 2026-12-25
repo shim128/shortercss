@@ -1,4 +1,4 @@
-import { loadConfig, type Config, type Ignores, type Processor } from "./config.ts";
+import { checkConfig, loadConfig, type Config, type Ignores, type Processor } from "./config.ts";
 import { Library } from "./utils/library.ts";
 
 /** Ids that are only renamed if the config says so. Browsers scroll to the top of the page for `#top`. */
@@ -19,13 +19,14 @@ export default class ShorterCSS {
   /**
    * @param config A config object, a path to a config file, or nothing to load
    * shortercss.config.{js,mjs,cjs,ts} from the current working directory.
+   * @throws {ConfigError} if there is no config, or it has the wrong shape.
    */
   constructor(config?: Config | string) {
-    const resolved = typeof config === "object" ? config : loadConfig(config);
-    // ensure processor names are set as expected
-    this.ignores = { classes: [], ids: [], ...resolved.ignores };
-    this.bindings = { css: ["css"], html: ["html"], ...resolved.bindings };
-    this.processors = resolved.processors;
+    const { processors, bindings, ignores } =
+      config === undefined || typeof config === "string" ? loadConfig(config) : checkConfig(config);
+    this.ignores = { classes: ignores?.classes ?? [], ids: ignores?.ids ?? [] };
+    this.bindings = { css: ["css"], html: ["html"], ...bindings };
+    this.processors = processors;
     this.classLibrary = new Library(this.ignores.classes);
     this.idLibrary = new Library([...keptIds, ...this.ignores.ids]);
   }
@@ -34,7 +35,7 @@ export default class ShorterCSS {
 // `require("shortercss")` returns the class itself, as it did in 2.x.
 export { ShorterCSS as "module.exports" };
 
-export { defineConfig, loadConfig } from "./config.ts";
+export { ConfigError, defineConfig, loadConfig } from "./config.ts";
 export type { Config, Ignores, Processor, ProcessorFunction } from "./config.ts";
 export type { IgnorePattern } from "./utils/ignore-matcher.ts";
 export { Library, type LibraryInstance } from "./utils/library.ts";
