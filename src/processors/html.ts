@@ -21,6 +21,7 @@ const link: Processor = (value, _classLibrary, idLibrary) =>
   value.replace(fragmentLink, (_, id: string) => "#" + idLibrary.use(id));
 
 interface NameAttributes {
+  /** Their names, after the name of the element if they only hold names there. */
   readonly attributes: readonly string[];
   /** Rewrites the value. */
   readonly rewrite: Processor;
@@ -31,6 +32,8 @@ const nameAttributes: readonly NameAttributes[] = [
   { attributes: ["id", "for", "form", "list", "headers", "popovertarget", "commandfor"], rewrite: idNames },
   { attributes: ["aria-activedescendant", "aria-controls", "aria-describedby", "aria-details"], rewrite: idNames },
   { attributes: ["aria-errormessage", "aria-flowto", "aria-labelledby", "aria-owns"], rewrite: idNames },
+  // The older way to mark the target of a link.
+  { attributes: ["a name"], rewrite: idNames },
   { attributes: ["href", "xlink:href"], rewrite: link },
 ];
 
@@ -54,10 +57,16 @@ function bodyProcessor(tag: string, element: string): Processor {
 /** Picks the processor for the value of an attribute, by its name in lower case and the quote around it, if any. */
 type PickProcessor = (name: string, quote: string) => Processor;
 
-const inTag: PickProcessor = (name) => rewriters.get(name) ?? unchanged;
+const inTag =
+  (element: string): PickProcessor =>
+  (name) =>
+    rewriters.get(`${element.toLowerCase()} ${name}`) ?? rewriters.get(name) ?? unchanged;
 
 /** In the template code of a tag, a value without quotes is a variable: `{% if x %}`, `<?php echo 'class="open"' ?>`. */
-const inTagCode: PickProcessor = (name, quote) => (quote ? inTag(name, quote) : unchanged);
+const inTagCode =
+  (element: string): PickProcessor =>
+  (name, quote) =>
+    quote ? inTag(element)(name, quote) : unchanged;
 
 /** In other template code, only `class` is sure to end up as an attribute: `{{ form.email(class="card") }}`. */
 const inCode: PickProcessor = (name, quote) => (quote && name === "class" ? classNames : unchanged);
@@ -83,8 +92,8 @@ const html: Processor = (file, classLibrary, idLibrary) => {
       return name + assign + quote + pick(name.toLowerCase(), quote)(value, classLibrary, idLibrary) + quote;
     });
   const rewriteTags = (text: string): string =>
-    text.replace(startTag, (tag) =>
-      code.unmask(rewriteAttributes(tag, inTag), (part) => rewriteAttributes(part, inTagCode)),
+    text.replace(startTag, (tag, element: string) =>
+      code.unmask(rewriteAttributes(tag, inTag(element)), (part) => rewriteAttributes(part, inTagCode(element))),
     );
   // PHP between tags is a program, in which `class = 'x'` can be a query, but the tags in its strings are markup.
   const rewriteCode = (part: string): string =>

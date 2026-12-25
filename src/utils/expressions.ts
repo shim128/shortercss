@@ -93,9 +93,9 @@ export const javascriptType: RegExp =
 // https://regex101.com/?flavor=javascript&regex=json%24%7C%5E%28%3F%3Aimportmap%7Cspeculationrules%29%24&flags=i&testString=application%2Fld%2Bjson%0Aimportmap%0Atext%2Ftemplate
 export const dataType: RegExp = /json$|^(?:importmap|speculationrules)$/i;
 
-// A start tag. A quoted value can contain `>`. Matches "<p title='a > b'>" and "<br>"; rejects "</p>" and "a < b".
-// https://regex101.com/?flavor=javascript&regex=%3C%5Ba-zA-Z%5D%28%3F%3A%5B%5E%3E%22%27%5D%7C%22%5B%5E%22%5D%2A%22%7C%27%5B%5E%27%5D%2A%27%29%2A%3E&flags=g&testString=%3Cp%20title%3D%27a%20%3E%20b%27%3Etext%3C%2Fp%3E%0A%3Cbr%3E%0Aa%20%3C%20b
-export const startTag: RegExp = /<[a-zA-Z](?:[^>"']|"[^"]*"|'[^']*')*>/g;
+// A start tag, with its name as group 1. A quoted value can contain `>`. Matches "<p title='a > b'>" and "<br>"; rejects "</p>" and "a < b".
+// https://regex101.com/?flavor=javascript&regex=%3C%28%5Ba-zA-Z%5D%5B%5Cw%3A-%5D%2A%29%28%3F%3A%5B%5E%3E%22%27%5D%7C%22%5B%5E%22%5D%2A%22%7C%27%5B%5E%27%5D%2A%27%29%2A%3E&flags=g&testString=%3Cp%20title%3D%27a%20%3E%20b%27%3Etext%3C%2Fp%3E%0A%3Cbr%3E%0Aa%20%3C%20b
+export const startTag: RegExp = /<([a-zA-Z][\w:-]*)(?:[^>"']|"[^"]*"|'[^']*')*>/g;
 
 // An attribute in a start tag: its name, the `=` with the spaces around it, and either the quote and the value between
 // the quotes, or the value without quotes. It can directly follow a quote or masked template code, which NUL delimits, and

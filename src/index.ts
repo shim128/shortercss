@@ -1,6 +1,9 @@
 import { loadConfig, type Config, type Ignores, type Processor } from "./config.ts";
 import { Library } from "./utils/library.ts";
 
+/** Ids that are only renamed if the config says so. Browsers scroll to the top of the page for `#top`. */
+const keptIds = ["top"];
+
 /**
  * Holds the processors and the class and id libraries shared by every file of a build. Run each file
  * through `processors[name](file, classLibrary, idLibrary)` for the processor bound to its extension.
@@ -24,7 +27,7 @@ export default class ShorterCSS {
     this.bindings = { css: ["css"], html: ["html"], ...resolved.bindings };
     this.processors = resolved.processors;
     this.classLibrary = new Library(this.ignores.classes);
-    this.idLibrary = new Library(this.ignores.ids);
+    this.idLibrary = new Library([...keptIds, ...this.ignores.ids]);
   }
 }
 

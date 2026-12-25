@@ -219,6 +219,37 @@ describe("html that 2.1.2 handled", () => {
   );
 });
 
+// 2.1.2 didn't rename links at all, so these kept working.
+describe("link targets", () => {
+  test("#25 html renames a named anchor together with the links to it", () => {
+    const { cl, il } = fresh();
+    expect(html('<a name="main"></a><a href="#main">Up</a>', cl, il)).toBe('<a name="a"></a><a href="#a">Up</a>');
+  });
+
+  test.each(['<input name="main">', '<meta name="main">', '<img usemap="#main"><map name="main"></map>'])(
+    "#25 html leaves other names alone: %s",
+    (input) => {
+      const { cl, il } = fresh();
+      expect(html(input, cl, il)).toBe(input);
+    },
+  );
+
+  // Browsers scroll to the top of the page for `#top`, whether or not an element has that id.
+  test("#25 top keeps its name as an id, wherever it's used", () => {
+    const { cl, il } = fresh();
+    expect(html('<a href="#top">Up</a><p id="top" class="top"></p>', cl, il)).toBe(
+      '<a href="#top">Up</a><p id="top" class="a"></p>',
+    );
+    expect(css("#top{x:y}", cl, il)).toBe("#top{x:y}");
+    expect(jsStrings('document.getElementById("top")', cl, il)).toBe('document.getElementById("top")');
+  });
+
+  test("#25 a config can still have top renamed", () => {
+    const { cl, il } = fresh({ ids: ["!top"] });
+    expect(html('<p id="top"></p>', cl, il)).toBe('<p id="a"></p>');
+  });
+});
+
 // Markup that a server or a library fills in. 2.1.2 left an attribute with template code in it alone.
 describe("template code in html", () => {
   // `card` shortens to a, `open` to b and the id `main` to a.
