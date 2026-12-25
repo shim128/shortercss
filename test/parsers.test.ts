@@ -1,9 +1,11 @@
 // Checks the processors against real parsers on real files, because the expressions in src/ can't judge themselves.
-// tailwind.css and tailwind.min.css are Tailwind 4 output: nearly every name in them has escapes.
+// tailwind.css and tailwind.min.css are Tailwind 4 output: nearly every name in them has escapes. odd-markup.html has the
+// forms of markup that are valid, but easy to miss.
 import { findAll, generate, parse, type ClassSelector, type CssNode, type IdSelector } from "css-tree";
+import { parse as parsePage, type DefaultTreeAdapterTypes as Tree } from "parse5";
 import { describe, expect, test } from "vite-plus/test";
-import { css, removeUnused, type Library } from "../src/index.ts";
-import { fixture, fresh } from "./helpers.ts";
+import { css, html, jsStrings, removeUnused, type Library, type Processor } from "../src/index.ts";
+import { fixture, fresh, renameWords } from "./helpers.ts";
 
 // Names that get renamed, written out rather than imported from src/ so that a mistake there can't hide here.
 // Matches "card" and "-card_2"; rejects "md\:flex" and "3col".
@@ -92,3 +94,63 @@ describe.each(["site.css", "tailwind.css", "tailwind.min.css"])("%s", (file) => 
     });
   });
 });
+
+interface PageElement {
+  element: string;
+  attributes: Record<string, string>;
+  text: string;
+}
+
+const findElements = (node: Tree.ParentNode): Tree.Element[] =>
+  node.childNodes
+    .filter((child) => "tagName" in child)
+    .flatMap((element) => [element, ...findElements("content" in element ? element.content : element)]);
+
+/** Every element of a page as parse5 reads it, in order, with the text directly in it. */
+function readPage(page: string): PageElement[] {
+  return findElements(parsePage(page, { scriptingEnabled: false })).map(({ tagName, attrs, childNodes }) => ({
+    element: tagName,
+    attributes: Object.fromEntries(attrs.map(({ name, value }) => [name, value])),
+    text: childNodes.map((child) => ("value" in child ? child.value : "")).join(""),
+  }));
+}
+
+/** Renames the plain names of a list, asking the library for each, so that a name which html missed shows up. */
+function renameList(list: string, library: Library): string {
+  const names = list.split("\n").flatMap((line) => line.split(" "));
+  const plainNames = names.filter((name) => plainName.test(name));
+  return renameWords(list, Object.fromEntries(plainNames.map((name) => [name, library.declare(name)])));
+}
+
+function renameElement({ element, attributes, text }: PageElement, cl: Library, il: Library): PageElement {
+  const inIds = (value: string): string => renameList(value, il);
+  const renames: Readonly<Record<string, (value: string) => string>> = {
+    class: (value) => renameList(value, cl),
+    id: inIds,
+    for: inIds,
+    headers: inIds,
+    "aria-labelledby": inIds,
+    href: (value) => (value.startsWith("#") ? `#${inIds(value.slice(1))}` : value),
+    fill: (value) => value.replace("gradient", inIds),
+    onclick: (value) => jsStrings(value, cl, il),
+  };
+  const processors: Readonly<Record<string, Processor>> = { style: css, script: jsStrings };
+  const processor = attributes["type"] === "application/json" ? undefined : processors[element];
+  return {
+    element,
+    attributes: Object.fromEntries(
+      Object.entries(attributes).map(([name, value]) => [name, renames[name]?.(value) ?? value]),
+    ),
+    text: processor?.(text, cl, il) ?? text,
+  };
+}
+
+test.each(["page.html", "odd-markup.html"])(
+  "html renames every name that parse5 finds in %s, and nothing else",
+  (file) => {
+    const page = fixture(file);
+    const { cl, il } = fresh();
+    const reduced = html(page, cl, il);
+    expect(readPage(reduced)).toEqual(readPage(page).map((element) => renameElement(element, cl, il)));
+  },
+);

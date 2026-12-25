@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<HTML lang=en class=no-js>
+<head>
+<meta name="viewport" content="width=device-width">
+<title>Odd &amp; valid: a < b</title>
+<STYLE media="screen and (min-width: 1px)">.card > .card-title { color: red } #main { fill: url(#gradient) }</STYLE>
+<script type="application/json">{"html": "<p class='data'>", "js": "el.id = 'data'"}</script>
+<script async data-note="a > b">document.querySelector(".card").innerHTML = "<p class='from-script'>";</script>
+</head>
+<body class = "page  page-home" id=main>
+<!-- A comment that mentions a <script> and a <style> tag. -->
+<p class='card'id="intro"title='say "class=card"'>One
+<p
+  class="card
+    card-wide"
+  data-id="card" data-class='card'
+  hidden
+>Two
+<input type=text class=field id=email disabled value="class='card'"><label for=email class>Email</label>
+<a href=#intro>In</a> <a href="#main">Up</a> <a href="page.html#main" title="a > b">Out</a> <a href="#">Top</a>
+<ul><li class="item">1<li class="item item-last" onclick="this.className = 'item'">2</ul>
+<my-element class="card" aria-labelledby="intro email"></my-element><br/><IMG CLASS="card" alt=''>
+<svg viewBox="0 0 1 1"><defs><linearGradient id="gradient"/></defs><rect class="shape" fill="url(#gradient)"/></svg>
+<template><p class="card"></p></template>
+<table><tr><td headers="intro email" class="md:flex w-1/2 card"></td></tr></table>
+<p class="card &amp; co">5 < 6 && 7 > 6, it's fine</p>
+<script>if (a < b && c > d) document.getElementById("email").classList.add("card");</script>
+</body>
+</html>

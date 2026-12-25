@@ -138,11 +138,12 @@ export const classToken: RegExp = new RegExp(String.raw`\.(${name})${nameEnd}`, 
 
 // ---- Markup
 
-// The parts of a document that aren't markup: the body of a `<script>` or `<style>` element, with its start tag as group
-// 1 and its name as group 2, and a comment, with its text as group 3. A tag that a comment mentions starts no element.
-// Matches "f()" in "<script async>f()</script>" and all of "<!-- a <script> -->"; finds nothing in "<p>f()</p>".
-// https://regex101.com/?flavor=javascript&regex=%28%3F%3C%3D%28%3C%28script%7Cstyle%29%5Cb%5B%5E%3E%5D%2A%3E%29%29%5B%5Cs%5CS%5D%2A%3F%28%3F%3D%3C%5C%2F%5C2%5Cs%2A%3E%29%7C%3C%21--%28%5B%5Cs%5CS%5D%2A%3F%29--%3E&flags=gi&testString=%3Cscript%20async%3Ef%28%29%3C%2Fscript%3E%0A%3C%21--%20a%20%3Cscript%3E%20--%3E%0A%3Cp%3Ef%28%29%3C%2Fp%3E
-export const hiddenMarkup: RegExp = /(?<=(<(script|style)\b[^>]*>))[\s\S]*?(?=<\/\2\s*>)|<!--([\s\S]*?)-->/gi;
+// The parts of a document that aren't markup: a `<script>` or `<style>` element without its end tag, with the start tag,
+// the name and the body as groups 1 to 3, and a comment, with its text as group 4. A tag that a comment mentions starts
+// no element. Matches "<script async>f()" and "<!-- a <script> -->"; finds nothing in "<p>f()</p>".
+// https://regex101.com/?flavor=javascript&regex=%28%3C%28script%7Cstyle%29%5Cb%28%3F%3A%5B%5E%3E%22%27%5D%7C%22%5B%5E%22%5D%2A%22%7C%27%5B%5E%27%5D%2A%27%29%2A%3E%29%28%5B%5Cs%5CS%5D%2A%3F%29%28%3F%3D%3C%5C%2F%5C2%5Cs%2A%3E%29%7C%3C%21--%28%5B%5Cs%5CS%5D%2A%3F%29--%3E&flags=gi&testString=%3Cscript%20async%3Ef%28%29%3C%2Fscript%3E%0A%3C%21--%20a%20%3Cscript%3E%20--%3E%0A%3Cp%3Ef%28%29%3C%2Fp%3E
+export const hiddenMarkup: RegExp =
+  /(<(script|style)\b(?:[^>"']|"[^"]*"|'[^']*')*>)([\s\S]*?)(?=<\/\2\s*>)|<!--([\s\S]*?)-->/gi;
 
 // The type in the start tag of a script, as group 1. Matches "type='module'" → "module"; finds nothing in "<script async>".
 // https://regex101.com/?flavor=javascript&regex=%28%3F%3C%3D%5B%5Cs%22%27%5D%29type%5Cs%2A%3D%5Cs%2A%5B%22%27%5D%3F%28%5B%5E%5Cs%22%27%3E%5D%2A%29&flags=i&testString=%3Cscript%20type%3D%27module%27%3E%0A%3Cscript%20async%3E

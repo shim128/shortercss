@@ -196,6 +196,7 @@ describe("html that 2.1.2 handled", () => {
     ['<!-- a <style> --><p class="card" id="main"></p><style>p{x:y}</style>', "a style tag in a comment"],
     ['<!--[if IE 8]><p class="card"></p><script>el.id = "main"</script><![endif]-->', "a conditional comment"],
     ['<script><!--\nel.id = "main"; el.className = "card"\n//--></script>', "a commented-out script body"],
+    ['<script title="a > b">el.id = "main"</script><p class="card" title="1 > 0"></p>', "a > in the tag of a script"],
   ])("#23 renames the names in %s (%s)", (input) => {
     const { cl, il } = fresh();
     expect(html(input, cl, il)).toBe(renameWords(input, { card: "a", main: "a" }));
