@@ -185,6 +185,22 @@ describe("remove-unused", () => {
   });
 });
 
+// `keep` shortens to `a` and `drop`, which isn't used, to `b`.
+describe("remove-unused with functional pseudo-classes", () => {
+  test.each([
+    [".drop:not(.keep){x:y}", ""],
+    [".drop:nth-child(2) .keep{x:y}", ""],
+    [".keep .drop:is(.keep, :not(.keep)){x:y}", ""],
+    [".keep:is(.keep, .drop), .drop:not(.keep, .drop){x:y}", ".a:is(.a, .b){x:y}"],
+    [".keep:not(.drop){x:y}:is(.drop, .keep){x:y}", ".a:not(.b){x:y}:is(.b, .a){x:y}"],
+  ])("#19 removes a selector that needs an unused class: %s", (rules, output) => {
+    const { cl, il } = fresh();
+    const reduced = css(`.keep{x:y}.drop{x:y}${rules}`, cl, il);
+    cl.use("keep");
+    expect(removeUnused(reduced, cl, il)).toBe(`.a{x:y}${output}`);
+  });
+});
+
 describe("js-strings", () => {
   test("#10 maps every selector in querySelector arguments", () => {
     const { cl, il } = fresh();
