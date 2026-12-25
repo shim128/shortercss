@@ -1,0 +1,1 @@
+var e=document.querySelector(`.nav > .item`);e.classList.add(`open`,`active`),e.classList.toggle(`open`,!e.classList.contains(`open`)),document.getElementById(`main`).className=`card active`,e.id=`menu`,document.querySelector(`[data-x]`).innerHTML=`<li class='card'>x</li>`;

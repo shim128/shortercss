@@ -2,7 +2,7 @@
 // was written as `test.fails` against the code before its fix first, then became a plain `test` with the fix.
 import { describe, expect, test } from "vite-plus/test";
 import ShorterCSS, { css, html, jsStrings, removeUnused } from "../src/index.ts";
-import { fresh } from "./helpers.ts";
+import { fixture, fresh, mapping, renameWords } from "./helpers.ts";
 
 describe("css", () => {
   test("#1 renames selectors in minified CSS", () => {
@@ -236,6 +236,60 @@ describe("js-strings", () => {
     ["el.className = `card ${state}`", "el.className = `card ${state}`"],
   ])("#10 maps selector strings: %s", (input, output) => {
     const { cl, il } = fresh();
+    expect(jsStrings(input, cl, il)).toBe(output);
+  });
+});
+
+describe("js-strings in real code", () => {
+  // vite-build.js is what Vite 8 builds: every string is a template literal.
+  test("#20 maps the strings of a Vite build", () => {
+    const { cl, il } = fresh();
+    const built = fixture("vite-build.js");
+    const reduced = jsStrings(built, cl, il);
+    expect(new Set(cl.getFullNames())).toEqual(new Set(["nav", "item", "open", "active", "card"]));
+    expect(new Set(il.getFullNames())).toEqual(new Set(["main", "menu"]));
+    const markup = "<li class='card'>";
+    const [before, after] = built.split(markup).map((part) => renameWords(part, { ...mapping(cl), ...mapping(il) }));
+    expect(reduced).toBe(`${before}${markup}${after}`);
+  });
+
+  // `one` shortens to a and `two` to b, as classes and as ids.
+  test.each([
+    [
+      'el.classList.toggle("one", !el.classList.contains("one"))',
+      'el.classList.toggle("a", !el.classList.contains("a"))',
+    ],
+    ['el.classList?.add("one"); el?.classList?.add?.("two")', 'el.classList?.add("a"); el?.classList?.add?.("b")'],
+    ['el\n  .classList\n  .add("one")', 'el\n  .classList\n  .add("a")'],
+    ['document.getElementById?.("one")', 'document.getElementById?.("a")'],
+    ['document.getElementById(open ? "one" : "two")', 'document.getElementById(open ? "a" : "b")'],
+    ['el.classList.add(...["one", "two"])', 'el.classList.add(...["a", "b"])'],
+    ['el.classList.add("w-[calc(100%-1rem)]", "one")', 'el.classList.add("w-[calc(100%-1rem)]", "a")'],
+    ['el.classList.add("one", /* don\'t */ "two")', 'el.classList.add("a", /* don\'t */ "b")'],
+    ['on("click", () => el.classList.add("one"))', 'on("click", () => el.classList.add("a"))'],
+    ["el.id = `one`; el.className = `one two`", "el.id = `a`; el.className = `a b`"],
+  ])("#21 maps every name among the arguments: %s", (input, output) => {
+    const { cl, il } = fresh();
+    css(".one{x:y}.two{x:y}#one{x:y}#two{x:y}", cl, il);
+    expect(jsStrings(input, cl, il)).toBe(output);
+  });
+
+  test.each([
+    ['el.classList.toggle("one", mode === "two")', 'el.classList.toggle("a", mode === "two")'],
+    ['el.classList.add(mode == "two" ? "one" : "two")', 'el.classList.add(mode == "two" ? "a" : "b")'],
+    ['el.classList.add("two" !== mode ? "one" : "")', 'el.classList.add("two" !== mode ? "a" : "")'],
+    ['el.classList.add(pick("two"), "one")', 'el.classList.add(pick("two"), "a")'],
+    ['el.classList.add(styles["two"], "one")', 'el.classList.add(styles["two"], "a")'],
+    ['el.classList.add(base + "-two", "one")', 'el.classList.add(base + "-two", "a")'],
+    ['el.classList.add(`two-${size}`, "one")', 'el.classList.add(`two-${size}`, "a")'],
+    ['el.classList.add(`${on ? `two` : ""}`, "one")', 'el.classList.add(`${on ? `two` : ""}`, "a")'],
+    ['el.classList.add(name.replace(/"/g, ""), "one")', 'el.classList.add(name.replace(/"/g, ""), "a")'],
+    ['el.classList.add((el.id = "two"), "one")', 'el.classList.add((el.id = "b"), "a")'],
+    ['if (el.classList.contains("one")) say("two")', 'if (el.classList.contains("a")) say("two")'],
+    ['el.classList.add(\nsay("two"); el.classList.add("one")', 'el.classList.add(\nsay("two"); el.classList.add("a")'],
+  ])("#21 leaves the other strings among them alone: %s", (input, output) => {
+    const { cl, il } = fresh();
+    css(".one{x:y}.two{x:y}#one{x:y}#two{x:y}", cl, il);
     expect(jsStrings(input, cl, il)).toBe(output);
   });
 });

@@ -24,6 +24,15 @@ export function mapping(library: LibraryInstance): Record<string, string> {
   return Object.fromEntries(library.getFullNames().map((name) => [name, library.declare(name)]));
 }
 
+/** The text with every whole word that has a new name replaced, e.g. "nav" in ".nav > .item" but not in "navigate". */
+export function renameWords(text: string, names: Record<string, string>): string {
+  return Object.entries(names).reduce(
+    (renamed, [name, shortname]) =>
+      renamed.replaceAll(new RegExp(String.raw`(?<![\w-])${name}(?![\w-])`, "g"), shortname),
+    text,
+  );
+}
+
 interface Site {
   cl: Library;
   il: Library;
