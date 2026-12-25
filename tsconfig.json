@@ -1,7 +1,7 @@
 {
   // Type-check only: `vp pack` builds (Oxc) and emits declarations from these sources.
   "compilerOptions": {
-    // Node 26 is the oldest supported runtime, and it implements all of ES2025.
+    // Node 26 is the oldest supported runtime, and it implements all of ES2025. Not es2026: Node 26 has no Math.sumPrecise.
     "target": "es2025",
     "lib": ["es2025"],
     "module": "nodenext",
@@ -10,6 +10,8 @@
 
     "strict": true,
     "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noPropertyAccessFromIndexSignature": true,
     "noImplicitOverride": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,

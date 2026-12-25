@@ -2,4 +2,10 @@ node_modules/
 coverage/
 dist/
 docs/
+chats/
 *.tgz
+.vitest/
+
+.agents
+.claude
+skills-lock.json

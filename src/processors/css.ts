@@ -1,5 +1,6 @@
 import type { Processor } from "../config.ts";
-import { classSelector, cssCommentsAndStrings, idSelector, urlIdReference } from "../utils/expressions.ts";
+import { classSelector, cssHiddenParts, idSelector } from "../utils/expressions.ts";
+import { urlReferences } from "../utils/map-names.ts";
 import { mask } from "../utils/mask.ts";
 
 /**
@@ -8,12 +9,11 @@ import { mask } from "../utils/mask.ts";
  * references count as uses of the id.
  */
 const css: Processor = (file, classLibrary, idLibrary) => {
-  // Comments and strings can contain anything, e.g. `content: ".a{"` or `[href$=".pdf"]`.
-  const { text, unmask } = mask(file, cssCommentsAndStrings);
+  const { text, unmask } = mask(file, cssHiddenParts);
   const reduced = text
     .replace(classSelector, (_, name: string) => "." + classLibrary.declare(name))
     .replace(idSelector, (_, name: string) => "#" + idLibrary.declare(name));
-  return unmask(reduced).replace(urlIdReference, (_, url: string, name: string) => url + idLibrary.use(name));
+  return urlReferences(unmask(reduced), classLibrary, idLibrary);
 };
 
 export default css;
