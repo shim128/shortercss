@@ -1,5 +1,13 @@
 import type { Processor } from "../config.ts";
-import { fragmentLink, scriptBody, startTag, styleBody, tagAttribute } from "../utils/expressions.ts";
+import {
+  dataType,
+  fragmentLink,
+  hiddenMarkup,
+  javascriptType,
+  scriptType,
+  startTag,
+  tagAttribute,
+} from "../utils/expressions.ts";
 import { classNames, idNames } from "../utils/map-names.ts";
 import { mask } from "../utils/mask.ts";
 import css from "./css.ts";
@@ -29,6 +37,19 @@ const rewriters: ReadonlyMap<string, Processor> = new Map(
   nameAttributes.flatMap(({ attributes, rewrite }) => attributes.map((name) => [name, rewrite] as const)),
 );
 
+const scriptProcessors: readonly (readonly [type: RegExp, processor: Processor])[] = [
+  [javascriptType, jsStrings],
+  [dataType, unchanged],
+];
+
+/** The processor for what stands between the tags of a `<script>` or `<style>` element. */
+function bodyProcessor(tag: string, element: string): Processor {
+  if (element.toLowerCase() === "style") return css;
+  const type = scriptType.exec(tag)?.[1] ?? "";
+  // Browsers ignore a script of any other type, so it's there for a library to read: a template.
+  return scriptProcessors.find(([pattern]) => pattern.test(type))?.[1] ?? html;
+}
+
 /**
  * Runs every inline script and style through the jsStrings and css processors, then replaces class names
  * and id references in the attributes of the remaining markup.
@@ -44,10 +65,13 @@ const html: Processor = (file, classLibrary, idLibrary) => {
     );
 
   // Masked so that the attribute pass can't match inside them, e.g. `el.id = "foo"` in a script.
-  const scripts = mask(file, scriptBody, ([body]) => jsStrings(body, classLibrary, idLibrary));
-  const styles = mask(scripts.text, styleBody, ([body]) => css(body, classLibrary, idLibrary));
-  const markup = styles.text.replace(startTag, rewriteAttributes);
-  return scripts.unmask(styles.unmask(markup));
+  const { text, unmask } = mask(file, hiddenMarkup, ([body, tag, element, comment]) =>
+    tag !== undefined && element !== undefined
+      ? bodyProcessor(tag, element)(body, classLibrary, idLibrary)
+      : // A conditional comment holds markup for old browsers.
+        `<!--${html(comment ?? "", classLibrary, idLibrary)}-->`,
+  );
+  return unmask(text.replace(startTag, rewriteAttributes));
 };
 
 export default html;

@@ -48,9 +48,25 @@ export const idSelector: RegExp = stylesheetSelector("#");
 /** An id reference in `url(#id)`, e.g. an SVG gradient or filter: `url(#` is group 1, the id group 2. */
 export const urlIdReference: RegExp = new RegExp(String.raw`(url\(\s*["']?#)(-?[_a-zA-Z][\w-]*)` + nameEnd, "g");
 
-/** The body of every `<script>` and `<style>` element, whatever its attributes. */
-export const scriptBody: RegExp = /(?<=<script\b[^>]*>)[\s\S]*?(?=<\/script\s*>)/gi;
-export const styleBody: RegExp = /(?<=<style\b[^>]*>)[\s\S]*?(?=<\/style\s*>)/gi;
+// The parts of a document that aren't markup: the body of a `<script>` or `<style>` element, with its start tag as group
+// 1 and its name as group 2, and a comment, with its text as group 3. A tag that a comment mentions starts no element.
+// Matches "f()" in "<script async>f()</script>" and all of "<!-- a <script> -->"; finds nothing in "<p>f()</p>".
+// https://regex101.com/?flavor=javascript&regex=%28%3F%3C%3D%28%3C%28script%7Cstyle%29%5Cb%5B%5E%3E%5D%2A%3E%29%29%5B%5Cs%5CS%5D%2A%3F%28%3F%3D%3C%5C%2F%5C2%5Cs%2A%3E%29%7C%3C%21--%28%5B%5Cs%5CS%5D%2A%3F%29--%3E&flags=gi&testString=%3Cscript%20async%3Ef%28%29%3C%2Fscript%3E%0A%3C%21--%20a%20%3Cscript%3E%20--%3E%0A%3Cp%3Ef%28%29%3C%2Fp%3E
+export const hiddenMarkup: RegExp = /(?<=(<(script|style)\b[^>]*>))[\s\S]*?(?=<\/\2\s*>)|<!--([\s\S]*?)-->/gi;
+
+// The type in the start tag of a script, as group 1. Matches "type=\"module\"" → "module"; finds nothing in "<script async>".
+// https://regex101.com/?flavor=javascript&regex=%28%3F%3C%3D%5B%5Cs%22%27%5D%29type%5Cs%2A%3D%5Cs%2A%5B%22%27%5D%3F%28%5B%5E%5Cs%22%27%3E%5D%2A%29&flags=i&testString=%3Cscript%20type%3D%22module%22%3E%0A%3Cscript%20async%3E
+export const scriptType: RegExp = /(?<=[\s"'])type\s*=\s*["']?([^\s"'>]*)/i;
+
+// The types of script that hold JavaScript: none, a module, a MIME type that browsers run, or one that a build compiles.
+// Matches "", "module", "text/javascript" and "text/babel"; rejects "text/template" and "application/json".
+// https://regex101.com/?flavor=javascript&regex=%5E%28%3F%3Amodule%7C%28%3F%3Atext%7Capplication%29%5C%2F%28%3F%3Ax-%29%3F%28%3F%3Ajava%7Cecma%7Cj%7Clive%29script%5B%5Cd.%5D%2A%7Ctext%5C%2F%28%3F%3Ababel%7Cjsx%29%29%3F%24&flags=i&testString=%0Amodule%0Atext%2Fjavascript%0Atext%2Fbabel%0Atext%2Ftemplate%0Aapplication%2Fjson
+export const javascriptType: RegExp =
+  /^(?:module|(?:text|application)\/(?:x-)?(?:java|ecma|j|live)script[\d.]*|text\/(?:babel|jsx))?$/i;
+
+// The types of script that hold data. Matches "application/ld+json" and "importmap"; rejects "text/template".
+// https://regex101.com/?flavor=javascript&regex=json%24%7C%5E%28%3F%3Aimportmap%7Cspeculationrules%29%24&flags=i&testString=application%2Fld%2Bjson%0Aimportmap%0Atext%2Ftemplate
+export const dataType: RegExp = /json$|^(?:importmap|speculationrules)$/i;
 
 /** An HTML start tag with attributes. Quoted attribute values may contain `>`. */
 export const startTag: RegExp = /<[a-zA-Z][^\s/>]*\s(?:[^>"']|"[^"]*"|'[^']*')*>/g;
@@ -59,8 +75,8 @@ export const startTag: RegExp = /<[a-zA-Z][^\s/>]*\s(?:[^>"']|"[^"]*"|'[^']*')*>
 // the quotes, or the value without quotes.
 // Matches "class='card open'" → ("class", "=", "'", "card open") and "for=main" → ("for", "=", , , "main"); rejects
 // "disabled" and the "id" of "data-id='7'".
-// https://regex101.com/?flavor=javascript&regex=%28%3F%3C%3D%5Cs%29%28%5B%5E%5Cs%22%27%3C%3E%2F%3D%5D%2B%29%28%5Cs%2A%3D%5Cs%2A%29%28%3F%3A%28%5B%22%27%5D%29%28%28%3F%3A%28%3F%21%5C3%29%5B%5Cs%5CS%5D%29%2A%29%5C3%7C%28%5B%5E%5Cs%22%27%3D%3C%3E%60%5D%2B%29%29&flags=g&testString=%3Cinput%20class%3D%27card%20open%27%20for%3Dmain%20disabled%20data-id%3D%277%27%3E
-export const tagAttribute: RegExp = /(?<=\s)([^\s"'<>/=]+)(\s*=\s*)(?:(["'])((?:(?!\3)[\s\S])*)\3|([^\s"'=<>`]+))/g;
+// https://regex101.com/?flavor=javascript&regex=%28%3F%3C%3D%5B%5Cs%22%27%5D%29%28%5B%5E%5Cs%22%27%3C%3E%2F%3D%5D%2B%29%28%5Cs%2A%3D%5Cs%2A%29%28%3F%3A%28%5B%22%27%5D%29%28%28%3F%3A%28%3F%21%5C3%29%5B%5Cs%5CS%5D%29%2A%29%5C3%7C%28%5B%5E%5Cs%22%27%3D%3C%3E%60%5D%2B%29%29&flags=g&testString=%3Cinput%20class%3D%27card%20open%27%20for%3Dmain%20disabled%20data-id%3D%277%27%3E
+export const tagAttribute: RegExp = /(?<=[\s"'])([^\s"'<>/=]+)(\s*=\s*)(?:(["'])((?:(?!\3)[\s\S])*)\3|([^\s"'=<>`]+))/g;
 
 // A link to an element of the same document. The id is group 1. Matches "#main"; rejects "#" and "page.html#main".
 // https://regex101.com/?flavor=javascript&regex=%5E%23%28-%3F%5B_a-zA-Z%5D%5B%5Cw-%5D%2A%29%24&flags=&testString=%23main%0A%23%0Apage.html%23main

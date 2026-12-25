@@ -185,6 +185,40 @@ describe("remove-unused", () => {
   });
 });
 
+// 2.1.2 renamed all of these: it looked for attributes in the whole file, scripts and comments included.
+describe("html that 2.1.2 handled", () => {
+  test.each([
+    ['<script type="text/template"><li class="card" id="main"></li></script>', "a template"],
+    ['<script id="main" type="text/x-handlebars-template"><li class="card"></li></script>', "a template with an id"],
+    ['<div id="main"class="card"></div>', "no space between attributes"],
+    ["<div class='card'id=main></div>", "no space after single quotes"],
+    ['<!-- a <script> --><p class="card"></p><script>el.id = "main"</script>', "a script tag in a comment"],
+    ['<!-- a <style> --><p class="card" id="main"></p><style>p{x:y}</style>', "a style tag in a comment"],
+    ['<!--[if IE 8]><p class="card"></p><script>el.id = "main"</script><![endif]-->', "a conditional comment"],
+    ['<script><!--\nel.id = "main"; el.className = "card"\n//--></script>', "a commented-out script body"],
+  ])("#23 renames the names in %s (%s)", (input) => {
+    const { cl, il } = fresh();
+    expect(html(input, cl, il)).toBe(renameWords(input, { card: "a", main: "a" }));
+  });
+
+  test.each([
+    '<script type="application/json">{"html": "<p class=\'card\'>", "js": "el.id = \'main\'"}</script>',
+    '<script type="application/ld+json">{"description": "<p class=\'card\'>"}</script>',
+    '<script type="importmap">{"imports": {"card": "/card.js"}}</script>',
+  ])("#23 leaves data alone: %s", (input) => {
+    const { cl, il } = fresh();
+    expect(html(input, cl, il)).toBe(input);
+  });
+
+  test.each(["", ' type=""', ' type="module"', " type=text/javascript", ' TYPE="application/x-javascript"'])(
+    "#23 reads <script%s> as JavaScript",
+    (type) => {
+      const { cl, il } = fresh();
+      expect(html(`<script${type}>el.id = "main"</script>`, cl, il)).toBe(`<script${type}>el.id = "a"</script>`);
+    },
+  );
+});
+
 // `keep` shortens to `a` and `drop`, which isn't used, to `b`.
 describe("remove-unused with functional pseudo-classes", () => {
   test.each([
